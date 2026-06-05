@@ -1,0 +1,209 @@
+<<Preparation_Evol_DMH{{x}}>>= 
+#chargement des donn\u00E9es
+# -- extraction des informations de x
+group <- "{{x}}"
+
+
+tables_list<-c("Placettes")
+
+prepare_tables_results <- 
+  prepare_tables(
+    disp_num, group, tables_list, admin = Placettes_Sel,
+    evol = T
+  )
+#tables_needed <- prepare_tables_results[[1]]
+inventory_tables <- prepare_tables_results[[2]]
+
+# extraction des tables d'inventaire et de résultats # TODO : à modifier ?
+for (i in 1:length(inventory_tables)) {
+  assign(names(inventory_tables)[i], inventory_tables[[i]])
+}
+
+Plac<-Placettes_SUB
+
+#Placettes_SUB <- Placettes
+  #tabPlac %>% 
+  #filter(NumPlac %in% group_plots) #%>% # & Cycle == ChoixCycle & ) %>% # TODO : intégrer résultats par placettes dans prepare_tables ?
+  #select(-NumPlac) %>%
+  #melt(id = c("NumDisp", "Cycle"))
+#Plac<-subset(Placettes, Gestion =="Géré")
+#Plac<-subset(Placettes, Gestion =="Non-géré")
+
+# -- répertoire des figures :
+# path
+output_dir <- file.path(repFigures, figure_path)
+# create directory
+dir.create(output_dir, showWarnings = F, recursive = T)
+# set chunck option
+opts_chunk$set(fig.path = output_dir, dev = 'png')
+
+# -- expression pour citer le sous-ensemble :
+quote_group <- with( df_Expr, quote[match(plot_group, group)] )
+
+
+@
+
+<<Palette_Evol_DMH{{x}}>>= 
+
+# -- Palette Cycles
+Palette_Cycles <- c("forestgreen", "dodgerblue3")
+#names(Palette_Cycles) <- c(cycle_num-1, cycle_num)
+
+### FONCTION
+
+
+ #fonction pour calculer les diversites alpha, beta, gamma de DMH
+ divDMH <- function(Placettes_temp, Codes, cycle_num) {
+
+  
+  # Création des identifiants de placettes pour les deux jeux de données
+  Placettes_temp$IdPlac <- paste(Placettes_temp$NumDisp, 
+                                 Placettes_temp$NumPlac, 
+                                 Placettes_temp$Cycle, sep = "_")
+  
+  Codes_temp <- Codes
+  Codes_temp$IdPlac <- paste(Codes_temp$NumDisp, 
+                             Codes_temp$NumPlac, 
+                             Placettes_temp$Cycle, sep = "_")
+  
+  Codes_temp <- subset(Codes_temp, IdPlac %in% unique(Placettes_temp$IdPlac)) %>%
+    filter(Cycle == cycle_num)
+  
+  ### Diversité Alpha (moyenne par arbre)
+  alpha_data <- Codes_temp %>%
+    group_by(IdArbre) %>%
+    summarise(n_CodeEcolo = n_distinct(CodeEcolo), .groups = 'drop')
+  
+  mean_alpha <- mean(alpha_data$n_CodeEcolo)
+  sd_alpha   <- sd(alpha_data$n_CodeEcolo)
+  n_alpha    <- nrow(alpha_data)
+  se_alpha   <- sd_alpha / sqrt(n_alpha)
+  t_alpha  <- qt(0.975, df = n_alpha - 1)
+  ci_alpha <- c(lower = mean_alpha - t_alpha * se_alpha,
+                upper = mean_alpha + t_alpha * se_alpha)
+  
+  ### Diversité Gamma (moyenne par placette)
+  gamma_data <- Codes_temp %>%
+    group_by(NumPlac) %>%
+    summarise(n_CodeEcolo = n_distinct(CodeEcolo), .groups = 'drop')
+  
+  mean_gamma <- mean(gamma_data$n_CodeEcolo)
+  sd_gamma   <- sd(gamma_data$n_CodeEcolo)
+  n_gamma    <- nrow(gamma_data)
+  se_gamma   <- sd_gamma / sqrt(n_gamma)
+  t_gamma  <- qt(0.975, df = n_gamma - 1)
+  ci_gamma <- c(lower = mean_gamma - t_gamma * se_gamma,
+                upper = mean_gamma + t_gamma * se_gamma)
+  
+  ### Diversité Beta (rapport Gamma/Alpha)
+  beta_div <- mean_gamma / mean_alpha
+  
+  # Méthode delta pour approximer l'erreur standard du ratio
+  se_beta <- sqrt((se_gamma / mean_alpha)^2 +
+                  ((mean_gamma * se_alpha) / (mean_alpha^2))^2)
+  # On utilise le minimum des degrés de liberté entre les deux groupes
+  df_beta <- min(n_alpha, n_gamma) - 1
+  t_beta <- qt(0.975, df = df_beta)
+  ci_beta <- c(lower = beta_div - t_beta * se_beta,
+               upper = beta_div + t_beta * se_beta)
+  
+  return(list(
+    DivAlphaDMH = mean_alpha,
+    CI_Alpha    = ci_alpha,
+    DivGammaDMH = mean_gamma,
+    CI_Gamma    = ci_gamma,
+    DivBetaDMH  = beta_div,
+    CI_Beta     = ci_beta
+  ))
+}
+
+ #fonction pour faire les graphiques de diversité alpha, beta, gamma de DMH
+plot_diversite <- function(DivDMH_C1, DivDMH_C2, ci_C1, ci_C2, titre, ylab, couleurs) {
+  # Création du data frame incluant les valeurs et intervalles de confiance
+  df <- data.frame(
+    Cycle = factor(c("1", "2")),
+    Diversite = c(DivDMH_C1, DivDMH_C2),
+    lower = c(ci_C1["lower"], ci_C2["lower"]),
+    upper = c(ci_C1["upper"], ci_C2["upper"])
+  )
+  
+  # Création du graphique avec ggplot2
+  p <- ggplot(df, aes(x = Cycle, y = Diversite, fill = Cycle)) +
+    geom_bar(stat = "identity", position = "dodge") +
+    geom_errorbar(aes(ymin = lower, ymax = upper),
+                  width = 0.2,
+                  position = position_dodge(width = 0.9)) +
+    scale_fill_manual(values = couleurs) +
+    labs(title = titre, y = ylab, x = "Cycle") +
+    theme_minimal() +
+    theme(legend.position = "none")
+  
+  return(p)
+}
+
+
+
+
+ @
+\section{\Sexpr{section_str}}
+\subsection{Diversités des Dendromicrohabitats}
+
+ La figure \ref{fig:DivDMH_{{x}}} illustre l’évolution des diversités alpha, bêta et gamma des dendromicrohabitats entre deux cycles.
+ 
+<<DivDMH_{{x}}, fig.pos = "H",fig.height = 4, fig.cap = " Evolution des diversités alpha, bêta et gamma des dendromicrohabitats entre les deux cycles">>=   #NEW !!!!!
+#
+
+DivDMH_1<-divDMH(Placettes_SUB,Codes,cycle_num=1)
+DivDMH_2<-divDMH(Placettes_SUB,Codes,cycle_num=2)
+
+p_alpha <- plot_diversite(
+  DivDMH_C1 = DivDMH_1$DivAlphaDMH,
+  DivDMH_C2 = DivDMH_2$DivAlphaDMH,
+  ci_C1     = DivDMH_1$CI_Alpha,
+  ci_C2     = DivDMH_2$CI_Alpha,
+  titre     = "Diversité Alpha",
+  ylab      = "DMH",
+  couleurs  = c("#B3CDE0", "#6497B1")  # Teintes pastel
+)
+
+
+p_gamma <- plot_diversite(
+  DivDMH_C1 = DivDMH_1$DivGammaDMH,
+  DivDMH_C2 = DivDMH_2$DivGammaDMH,
+  ci_C1     = DivDMH_1$CI_Gamma,
+  ci_C2     = DivDMH_2$CI_Gamma,
+  titre     = "Diversité Gamma",
+  ylab      = "DMH",
+  couleurs  = c("#C1E1C1", "#77B28C")
+)
+
+p_beta <- plot_diversite(
+  DivDMH_C1 = DivDMH_1$DivBetaDMH,
+  DivDMH_C2 = DivDMH_2$DivBetaDMH,
+  ci_C1     = DivDMH_1$CI_Beta,
+  ci_C2     = DivDMH_2$CI_Beta,
+  titre     = "Diversité Beta",
+  ylab      = "DMH",
+  couleurs  = c("#FFDAB9", "#FFB07C")
+)
+
+# Affichage côte à côte
+grid.arrange(p_alpha, p_beta, p_gamma,  ncol = 3)
+
+
+@
+
+
+La diversité alpha des dendromicrohabitats correspond au nombre moyen de dendromicrohabitats portés par arbre. Elle a augmenté de  \Sexpr{round(DivDMH_2$DivAlphaDMH - DivDMH_1$DivAlphaDMH,2)} DMH entre le cycle 1 et le cycle 2, soit  \Sexpr{round(((DivDMH_2$DivAlphaDMH - DivDMH_1$DivAlphaDMH) / DivDMH_1$DivAlphaDMH)*100,2)}\%.
+
+La diversité bêta des dendromicrohabitats mesure la variation de la diversité des DMH entre les différentes placettes. Elle permet de se représenter à quel point les communautés biologiques diffèrent d'un endroit à un autre. Elle a augmenté de \Sexpr{round(DivDMH_2$DivBetaDMH - DivDMH_1$DivBetaDMH,2)} DMH entre le cycle 1 et le cycle 2, soit  \Sexpr{round(((DivDMH_2$DivBetaDMH - DivDMH_1$DivBetaDMH) / DivDMH_1$DivBetaDMH)*100,2)}\%.
+
+La diversité gamma des dendromicrohabitats correspond au nombre moyen de dendromicrohabitats portés par placette. Elle a augmenté de \Sexpr{round(DivDMH_2$DivGammaDMH - DivDMH_1$DivGammaDMH,2)} DMH entre le cycle 1 et le cycle 2, soit  \Sexpr{round(((DivDMH_2$DivGammaDMH - DivDMH_1$DivGammaDMH) / DivDMH_1$DivGammaDMH)*100,2)}\%.
+
+
+
+\textbf{ATTENTION} : Si les typologies de dendromicrohabitats diffèrent entre les cycles, cela peut avoir une influence significative sur les diversités calculées. Dans ce cas, les évolutions des valeurs doivent être interprétées avec prudence. 
+
+\FloatBarrier
+
+{}

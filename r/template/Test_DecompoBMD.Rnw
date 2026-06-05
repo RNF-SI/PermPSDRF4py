@@ -1,0 +1,305 @@
+\subsubsection {Décomposition des bois morts debout}
+ La figure \ref{fig:DecompositionBMP{{x}}} montre l'évolution des Bois mort debout  
+
+<<DecompositionBMP{{x}},fig.pos = "H",fig.height = 4,fig.cap = " Type 1 : ARBRE. Il correspond aux arbres morts ayant encore des branches.Type 2 : CHANDELLE. Il comprend les bois morts debout de hauteur supérieure à 1,30 m, ainsi que les arbres ayant perdu la totalité ou la quasi-totalité de leurs branches. Type 3, 4 et 5 : SOUCHE. Il comprend les bois morts debout (souches) de hauteur inférieure à 1,30 m non déracinées. Type 3 : souche d'origine inconnue, type4 : souches d’origine anthropique issues de la gestion forestière et type 5 : les souches d’origine naturelle">>=
+
+#library(ggplot2)
+#library(gridExtra)
+
+# Remplacer les NA dans la colonne Type2 par "NR"
+tab_flux_BMD <- tab_flux_BMD %>%
+  mutate(Type2 = ifelse(is.na(Type2), "NR", Type2))
+
+# Calculs des combinaisons et des fréquences
+DecompoBMP <- tab_flux_BMD %>%
+  group_by(Type, Type2) %>%
+  summarise(freq = n(), .groups = 'drop') %>%
+  group_by(Type) %>%
+  mutate(total = sum(freq, na.rm = TRUE), 
+         percentage = ifelse(total > 0, (freq / total) * 100, 0)) %>%
+  ungroup() %>%
+  complete(Type = 1:5, Type2 = c(1:5, "NR"), fill = list(percentage = 0, freq = 0, total = 0))
+
+# Fonction pour générer les graphiques avec titres en bas et traits de séparation
+generate_plot <- function(data, type_filter, fill_color) {
+  ggplot(subset(data, Type == type_filter), aes(x = Type, y = Type2)) +
+    geom_tile(aes(fill = percentage), color = "white", na.rm = TRUE) +
+    scale_fill_gradientn(
+      colors = c("white", fill_color, "darkred"),
+      values = scales::rescale(c(0, 50, 100)),
+      limits = c(0, 100),
+      guide = "none"
+    ) +
+    geom_text(aes(label = ifelse(percentage > 0, sprintf("%.1f%%", percentage), "")), 
+              color = "black", size = 3, na.rm = TRUE) +
+    geom_hline(yintercept = 5.5, color = "black", linetype = "dashed") +
+    theme_minimal() +
+    labs(x = NULL, y = NULL, caption = paste("Type", type_filter)) +
+    scale_x_continuous(breaks = NULL) +
+    theme(
+      axis.text.x = element_blank(),
+      axis.text.y = element_blank(),  # Supprimer l'axe des ordonnées
+      axis.title = element_blank(),
+      plot.caption = element_text(hjust = 0.5, size = 10),
+      plot.margin = unit(c(1, 0.5, 1, 0.5), "lines")
+    )
+}
+
+# Générer les graphiques pour chaque Type avec des couleurs différentes
+plot1 <- generate_plot(DecompoBMP, type_filter = 1, fill_color = "red")
+plot2 <- generate_plot(DecompoBMP, type_filter = 2, fill_color = "orange")
+plot3 <- generate_plot(DecompoBMP, type_filter = 3, fill_color = "yellow")
+plot4 <- generate_plot(DecompoBMP, type_filter = 4, fill_color = "green")
+plot5 <- generate_plot(DecompoBMP, type_filter = 5, fill_color = "blue")
+
+# Ajouter une légende commune en noir et blanc (placée à droite)
+legend_plot <- ggplot(DecompoBMP, aes(x = Type, y = Type2)) +
+  geom_tile(aes(fill = percentage), color = "white") +
+  scale_fill_gradient(
+    low = "white",
+    high = "black",
+    limits = c(0, 100),
+    name = "Proportion (%)"
+  ) +
+  theme_void() +
+  theme(
+    legend.position = "right",  # Position de la légende sur la droite
+    legend.title = element_text(size = 10),
+    legend.text = element_text(size = 8)
+  )
+
+# Ajouter un graphique vide pour le titre global de l'axe des ordonnées
+y_axis_label <- ggplot() +
+  theme_void() +
+  annotate("text", x = 1, y = 0.5, label = "Type à la remesure", angle = 90, size = 5, hjust = 0.5)
+
+# Ajouter un graphique vide pour le titre global de l'axe des abscisses
+x_axis_label <- ggplot() +
+  theme_void() +
+  annotate("text", x = 0.5, y = 1, label = "Type de bois mort debout à la première mesure", size = 5, hjust = 0.5)
+
+# Ajouter un graphique vide pour afficher les valeurs de l'axe des ordonnées
+y_axis_ticks <- ggplot(data.frame(Type2 = c("1", "2", "3", "4", "5", "NR")), aes(y = Type2)) +
+  geom_text(aes(x = 1, label = Type2), size = 5, hjust = 1) +  # Alignement à droite
+  theme_void() +
+  theme(plot.margin = unit(c(1, 0.5, 1, 0.5), "lines"))
+
+# Combiner les graphiques avec le titre global de l'axe des abscisses
+grid.arrange(
+  grobs = list(y_axis_label, y_axis_ticks, plot1, plot2, plot3, plot4, plot5, legend_plot, x_axis_label),
+  layout_matrix = rbind(
+    c(1, 2, 3, 4, 5, 6, 7, 8),  # Ajout de l'axe des ordonnées en deuxième colonne
+    c(NA, NA, 9, 9, 9, 9, 9, NA)  # Le titre global des abscisses
+  ),
+  widths = c(0.4, 0.6, 1, 1, 1, 1, 1, 0.7),  # Ajustement des largeurs pour inclure l'axe des ordonnées
+  heights = c(1, 0.1)  # Ajustement des hauteurs
+)
+
+
+
+#Volume
+
+# Sélectionner les colonnes nécessaires et calculer les volumes selon les conditions
+df_filtered <- tab_flux_BMD %>%
+  select(Type, Vha, Vha2, DiffVha, Evolution) %>%
+  mutate(
+    Vol_BMP_NR = ifelse(Evolution == "Non retrouvé", Vha, 0),
+    Vol_retrouve = ifelse(Evolution != "Non retrouvé", Vha2, 0),
+    Vol_decompo = ifelse(Evolution != "Non retrouvé", DiffVha, 0)
+  ) %>%
+  select(Type, Vol_BMP_NR, Vol_retrouve, Vol_decompo)  # Garder uniquement les colonnes utiles
+
+# Agréger les données par Type
+df_agg <- df_filtered %>%
+  group_by(Type) %>%
+  summarise(
+    Vol_BMP_NR = sum(Vol_BMP_NR, na.rm = TRUE),  
+    Vol_retrouve = sum(Vol_retrouve, na.rm = TRUE),  
+    Vol_decompo = sum(Vol_decompo, na.rm = TRUE)  
+  ) %>%
+  ungroup()
+
+# Assurer que tous les Types (1 à 5) sont présents
+df_agg <- df_agg %>%
+  mutate(Type = as.numeric(Type)) %>%  
+  complete(Type = 1:5, fill = list(Vol_BMP_NR = 0, Vol_retrouve = 0, Vol_decompo = 0)) %>%
+  mutate(Type = as.factor(Type))  
+
+# Calculer la somme totale par Type et les proportions
+df_agg <- df_agg %>%
+  mutate(
+    Total_Vol = Vol_BMP_NR + Vol_retrouve + Vol_decompo,  # Somme totale
+    Prop_BMP_NR = ifelse(Total_Vol > 0, Vol_BMP_NR / Total_Vol, 0),  # Proportion de Non retrouvés
+    Prop_retrouve = ifelse(Total_Vol > 0, Vol_retrouve / Total_Vol, 0),  # Proportion de Retrouvés
+    Prop_decompo = ifelse(Total_Vol > 0, Vol_decompo / Total_Vol, 0)  # Proportion de Décomposition
+  ) %>%
+  select(Type, Prop_BMP_NR, Prop_retrouve, Prop_decompo)  # Garder uniquement les proportions
+
+# Transformer le tableau en format long (pivot_longer)
+df_long <- df_agg %>%
+  pivot_longer(cols = c("Prop_BMP_NR", "Prop_retrouve", "Prop_decompo"), 
+               names_to = "Catégorie", 
+               values_to = "Proportion")
+
+# Modifier les noms des catégories et réorganiser l'ordre d'affichage dans les barres
+df_long$Catégorie <- factor(df_long$Catégorie, 
+                            levels = c("Prop_BMP_NR", "Prop_decompo", "Prop_retrouve"),  # Ordre dans ggplot (de haut en bas)
+                            labels = c("Volume des individus non retrouvés", "Volume décomposé", "Volume toujours sur pied"))
+
+# Créer le graphique en barres empilées avec un dégradé de gris et inversion de la légende
+ggplot(df_long, aes(x = factor(Type), y = Proportion, fill = Catégorie)) +
+  geom_bar(stat = "identity") +
+  scale_y_continuous(labels = scales::percent_format()) +  # Convertir en pourcentage
+  scale_fill_manual(values = c("grey70", "grey50", "grey30")) +  # Dégradé de gris
+  labs(
+    x = "Type de bois mort sur pied au cycle 1",
+    y = "Proportion (%)",
+    fill = "Catégorie"
+  ) +
+  guides(fill = guide_legend(reverse = TRUE)) +  # Inverser l'ordre de la légende
+  theme_minimal() +
+  theme(legend.position = "bottom")
+
+
+ 
+
+
+@
+
+
+
+
+<<DMH{{x}},fig.pos = "H",fig.height = 4,fig.cap = " Type 1 : ARBRE. Il correspond aux arbres morts ayant encore des branches.Type 2 : CHANDELLE. Il comprend les bois morts debout de hauteur supérieure à 1,30 m, ainsi que les arbres ayant perdu la totalité ou la quasi-totalité de leurs branches. Type 3, 4 et 5 : SOUCHE. Il comprend les bois morts debout (souches) de hauteur inférieure à 1,30 m non déracinées. Type 3 : souche d'origine inconnue, type4 : souches d’origine anthropique issues de la gestion forestière et type 5 : les souches d’origine naturelle">>=
+divDMH <- function(Placettes_temp, Codes, cycle_num) {
+
+  
+  # Création des identifiants de placettes pour les deux jeux de données
+  Placettes_temp$IdPlac <- paste(Placettes_temp$NumDisp, 
+                                 Placettes_temp$NumPlac, 
+                                 Placettes_temp$Cycle, sep = "_")
+  
+  Codes_temp <- Codes
+  Codes_temp$IdPlac <- paste(Codes_temp$NumDisp, 
+                             Codes_temp$NumPlac, 
+                             Placettes_temp$Cycle, sep = "_")
+  
+  Codes_temp <- subset(Codes_temp, IdPlac %in% unique(Placettes_temp$IdPlac)) %>%
+    filter(Cycle == cycle_num)
+  
+  ### Diversité Alpha (moyenne par arbre)
+  alpha_data <- Codes_temp %>%
+    group_by(IdArbre) %>%
+    summarise(n_CodeEcolo = n_distinct(CodeEcolo), .groups = 'drop')
+  
+  mean_alpha <- mean(alpha_data$n_CodeEcolo)
+  sd_alpha   <- sd(alpha_data$n_CodeEcolo)
+  ci_alpha<-c(lower = mean_alpha - 1.96*sd_alpha,
+              upper = mean_alpha + 1.96*sd_alpha)
+   n_alpha    <- nrow(alpha_data)
+   se_alpha   <- sd_alpha / sqrt(n_alpha)
+  # t_alpha  <- qt(0.975, df = n_alpha - 1)
+  # ci_alpha <- c(lower = mean_alpha - t_alpha * se_alpha,
+  #               upper = mean_alpha + t_alpha * se_alpha)
+  
+  ### Diversité Gamma (moyenne par placette)
+  gamma_data <- Codes_temp %>%
+    group_by(NumPlac) %>%
+    summarise(n_CodeEcolo = n_distinct(CodeEcolo), .groups = 'drop')
+  
+  mean_gamma <- mean(gamma_data$n_CodeEcolo)
+  sd_gamma   <- sd(gamma_data$n_CodeEcolo)
+  ci_gamma<-c(lower = mean_gamma - 1.96*sd_gamma,
+              upper = mean_gamma + 1.96*sd_gamma)
+   n_gamma    <- nrow(gamma_data)
+   se_gamma   <- sd_gamma / sqrt(n_gamma)
+  # t_gamma  <- qt(0.975, df = n_gamma - 1)
+  # ci_gamma <- c(lower = mean_gamma - t_gamma * se_gamma,
+  #               upper = mean_gamma + t_gamma * se_gamma)
+  
+  ### Diversité Beta (rapport Gamma/Alpha)
+  beta_div <- mean_gamma / mean_alpha
+  
+  # Méthode delta pour approximer l'erreur standard du ratio
+  se_beta <- sqrt((se_gamma / mean_alpha)^2 +
+                  ((mean_gamma * se_alpha) / (mean_alpha^2))^2)
+  # On utilise le minimum des degrés de liberté entre les deux groupes
+  df_beta <- min(n_alpha, n_gamma) - 1
+  t_beta <- qt(0.975, df = df_beta)
+  ci_beta <- c(lower = beta_div - t_beta * se_beta,
+               upper = beta_div + t_beta * se_beta)
+  
+  return(list(
+    DivAlphaDMH = mean_alpha,
+    CI_Alpha    = ci_alpha,
+    DivGammaDMH = mean_gamma,
+    CI_Gamma    = ci_gamma,
+    DivBetaDMH  = beta_div,
+    CI_Beta     = ci_beta
+  ))
+}
+
+plot_diversite <- function(DivDMH_C1, DivDMH_C2, ci_C1, ci_C2, titre, ylab, couleurs) {
+  # Création du data frame incluant les valeurs et intervalles de confiance
+  df <- data.frame(
+    Cycle = factor(c("1", "2")),
+    Diversite = c(DivDMH_C1, DivDMH_C2),
+    lower = c(ci_C1["lower"], ci_C2["lower"]),
+    upper = c(ci_C1["upper"], ci_C2["upper"])
+  )
+  
+  # Création du graphique avec ggplot2
+  p <- ggplot(df, aes(x = Cycle, y = Diversite, fill = Cycle)) +
+    geom_bar(stat = "identity", position = "dodge") +
+    geom_errorbar(aes(ymin = lower, ymax = upper),
+                  width = 0.2,
+                  position = position_dodge(width = 0.9)) +
+    scale_fill_manual(values = couleurs) +
+    labs(title = titre, y = ylab, x = "Cycle") +
+    theme_minimal() +
+    theme(legend.position = "none")
+  
+  return(p)
+}
+
+DivDMH_1<-divDMH(Placettes_SUB,Codes,cycle_num=1)
+DivDMH_2<-divDMH(Placettes_SUB,Codes,cycle_num=2)
+
+p_alpha <- plot_diversite(
+  DivDMH_C1 = DivDMH_1$DivAlphaDMH,
+  DivDMH_C2 = DivDMH_2$DivAlphaDMH,
+  ci_C1     = DivDMH_1$CI_Alpha,
+  ci_C2     = DivDMH_2$CI_Alpha,
+  titre     = "Diversité Alpha",
+  ylab      = "DMH/arbre",
+  couleurs  = c("#B3CDE0", "#6497B1")  # Teintes pastel
+)
+
+
+p_gamma <- plot_diversite(
+  DivDMH_C1 = DivDMH_1$DivGammaDMH,
+  DivDMH_C2 = DivDMH_2$DivGammaDMH,
+  ci_C1     = DivDMH_1$CI_Gamma,
+  ci_C2     = DivDMH_2$CI_Gamma,
+  titre     = "Diversité Gamma",
+  ylab      = "DMH/placettes",
+  couleurs  = c("#C1E1C1", "#77B28C")
+)
+
+p_beta <- plot_diversite(
+  DivDMH_C1 = DivDMH_1$DivBetaDMH,
+  DivDMH_C2 = DivDMH_2$DivBetaDMH,
+  ci_C1     = DivDMH_1$CI_Beta,
+  ci_C2     = DivDMH_2$CI_Beta,
+  titre     = "Diversité Beta",
+  ylab      = "DMH",
+  couleurs  = c("#FFDAB9", "#FFB07C")
+)
+
+# Affichage côte à côte
+grid.arrange(p_alpha,  p_beta,p_gamma, ncol = 3)
+
+
+
+@
+
+

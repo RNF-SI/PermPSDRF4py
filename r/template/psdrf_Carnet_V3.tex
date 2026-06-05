@@ -1,0 +1,1424 @@
+\PassOptionsToPackage{svgnames}{xcolor}
+
+\documentclass[10pt, a4paper, twoside, openright]{book}\usepackage[]{graphicx}\usepackage[]{color}
+% maxwidth is the original width if it is less than linewidth
+% otherwise use linewidth (to make sure the graphics do not exceed the margin)
+\makeatletter
+\def\maxwidth{ %
+  \ifdim\Gin@nat@width>\linewidth
+    \linewidth
+  \else
+    \Gin@nat@width
+  \fi
+}
+\makeatother
+
+\definecolor{fgcolor}{rgb}{0.345, 0.345, 0.345}
+\newcommand{\hlnum}[1]{\textcolor[rgb]{0.686,0.059,0.569}{#1}}%
+\newcommand{\hlstr}[1]{\textcolor[rgb]{0.192,0.494,0.8}{#1}}%
+\newcommand{\hlcom}[1]{\textcolor[rgb]{0.678,0.584,0.686}{\textit{#1}}}%
+\newcommand{\hlopt}[1]{\textcolor[rgb]{0,0,0}{#1}}%
+\newcommand{\hlstd}[1]{\textcolor[rgb]{0.345,0.345,0.345}{#1}}%
+\newcommand{\hlkwa}[1]{\textcolor[rgb]{0.161,0.373,0.58}{\textbf{#1}}}%
+\newcommand{\hlkwb}[1]{\textcolor[rgb]{0.69,0.353,0.396}{#1}}%
+\newcommand{\hlkwc}[1]{\textcolor[rgb]{0.333,0.667,0.333}{#1}}%
+\newcommand{\hlkwd}[1]{\textcolor[rgb]{0.737,0.353,0.396}{\textbf{#1}}}%
+\let\hlipl\hlkwb
+
+\usepackage{framed}
+\makeatletter
+\newenvironment{kframe}{%
+ \def\at@end@of@kframe{}%
+ \ifinner\ifhmode%
+  \def\at@end@of@kframe{\end{minipage}}%
+  \begin{minipage}{\columnwidth}%
+ \fi\fi%
+ \def\FrameCommand##1{\hskip\@totalleftmargin \hskip-\fboxsep
+ \colorbox{shadecolor}{##1}\hskip-\fboxsep
+     % There is no \\@totalrightmargin, so:
+     \hskip-\linewidth \hskip-\@totalleftmargin \hskip\columnwidth}%
+ \MakeFramed {\advance\hsize-\width
+   \@totalleftmargin\z@ \linewidth\hsize
+   \@setminipage}}%
+ {\par\unskip\endMakeFramed%
+ \at@end@of@kframe}
+\makeatother
+
+\definecolor{shadecolor}{rgb}{.97, .97, .97}
+\definecolor{messagecolor}{rgb}{0, 0, 0}
+\definecolor{warningcolor}{rgb}{1, 0, 1}
+\definecolor{errorcolor}{rgb}{1, 0, 0}
+\newenvironment{knitrout}{}{} % an empty environment to be redefined in TeX
+
+\usepackage{alltt}
+
+
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage[french]{babel}
+\usepackage[autolanguage,np]{numprint} % permet un espace entre milliers et centaines
+\usepackage[T1]{fontenc}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage[usenames,dvipsnames,svgnames,table]{colortbl,xcolor}
+\PassOptionsToPackage{hyphens}{url}\usepackage{hyperref}
+\usepackage{tikz}
+\usepackage{grffile}
+\usepackage{fancyvrb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{pgfsys}
+\usepackage{keyval}
+\usepackage{subfig}
+\usepackage{multicol}
+\usepackage{tabularx}
+\usepackage{array}
+% \usepackage{placeins} % gestion des flottants
+\usepackage[justification=centering]{caption}
+% \usepackage{subcaption}
+\usepackage{rotating}
+\usepackage{multirow}
+\usepackage[section]{placeins}
+% \usepackage{uarial}
+\usepackage{helvet}
+\usepackage{xifthen}
+\usepackage[toc,page]{appendix}
+\usepackage{enumitem}
+\usepackage{float}
+\renewcommand{\familydefault}{\sfdefault}
+
+% \usepackage[utf8]{inputenc}
+% \usepackage[T1]{fontenc}
+% \usepackage{amsmath}
+% \usepackage[french]{babel}
+% \usepackage{amsfonts}
+% \usepackage{amssymb}
+% \usepackage{eurosym}
+% \usepackage[usenames,dvipsnames,svgnames,table]{colortbl,xcolor}
+% \usepackage{tikz}
+% \usepackage{fancyvrb}
+% \usepackage{fix-cm} % Allows increasing the font size of specific fonts beyond LaTeX default specifications
+% \usepackage{ifthen}
+% \usepackage{booktabs}
+% \usepackage{graphicx}
+% \usepackage{fullpage}
+% \usepackage{eso-pic}
+% \usepackage{geometry}
+% \usepackage{pgfsys}
+% \usepackage{keyval}
+% \usepackage{subfig}
+% \usepackage{multicol}
+% \usepackage{tabularx}
+% \usepackage{array}
+% % \usepackage{placeins} % gestion des flottants
+% \usepackage[justification=centering]{caption}
+% % \usepackage{subcaption}
+% \usepackage{rotating}
+% \usepackage{multirow}
+% \usepackage[section]{placeins}
+% % \usepackage{uarial}
+% \usepackage{helvet}
+% \usepackage[toc,page]{appendix}
+% \usepackage{enumitem}
+% \renewcommand{\familydefault}{\sfdefault}
+% \PassOptionsToPackage{hyphens}{url}\usepackage{hyperref}
+
+\voffset -2cm
+\hoffset 0cm
+\oddsidemargin 0cm
+\evensidemargin -0.5cm
+\textwidth 17cm
+\topmargin 1cm
+\textheight 26cm %24cm
+\parindent 0cm
+\columnsep 0.7cm
+
+\newcolumntype{P}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{M}[1]{>{\centering\arraybackslash}m{#1}}
+
+\def\appendixtocname{Annexes}
+\def\appendixpagename{Annexes}
+\def\appendixname{Annexe}
+
+% ---------- Reset numerotation avec \part
+\makeatletter
+\@addtoreset{chapter}{part}
+\makeatother 
+
+% ---------- Gestion des figures sur des pages vides (apparaissaient au milieu de la page)
+\makeatletter% Set distance from top of page to first float
+\setlength{\@fptop}{5pt}
+\makeatother
+
+% ----- Réglages des espaces entre floats
+\setlength{\textfloatsep}{0.2cm plus 0.1cm minus 0.1cm} % 0.25
+\setlength{\floatsep}{0.2cm plus 0.1cm minus 0.1cm}
+\setlength{\intextsep}{0.2cm plus 0.1cm minus 0.1cm}
+
+% \usepackage[T1]{fontenc}
+% \usepackage{amsmath}
+% \usepackage[french]{babel}
+% \usepackage{amsfonts}
+% \usepackage{amssymb}
+% \usepackage{eurosym}
+% \usepackage{xcolor}
+% \usepackage{hyperref}
+% \usepackage{tikz}
+% \usepackage{fancyvrb}
+\usepackage{float}
+% \usepackage{fix-cm} % Allows increasing the font size of specific fonts beyond LaTeX default specifications
+% \usepackage{ifthen}
+% \usepackage{graphicx}
+% \usepackage{fullpage}
+% \usepackage{eso-pic}
+% \usepackage{geometry}
+% \usepackage{multicol}
+
+% \voffset -2cm
+% \hoffset 0cm
+% \oddsidemargin 0cm
+% \evensidemargin -0.5cm
+% \textwidth 17cm
+% \topmargin 1cm
+% \textheight 24cm
+% \parindent 0cm
+% \columnsep 0.7cm
+
+\setcounter{tocdepth}{3}     % Dans la table des matieres
+\setcounter{secnumdepth}{3}  % Avec un numero.
+
+% \setlength{\oddsidemargin}{0mm} % Adjust margins to center the colored title box
+% \setlength{\evensidemargin}{0mm} % Margins on even pages - only necessary if adding more content to this template
+\addto\captionsfrench{\def\tablename{Tableau}}
+\addto\captionsfrench{\def\figurename{Figure}}
+% \newcommand{\HRule}[1]{\hfill \rule{0.2\linewidth}{#1}} % Horizontal rule at the bottom of the page, adjust width here
+\definecolor{grey}{rgb}{0.9,0.9,0.9}
+
+
+
+% ---------- Change Chapter title
+% \usepackage{titlesec}
+% 
+% \titleformat{\chapter}[display]
+% {\normalfont\huge\bfseries}{\chaptertitlename\ \thechapter}{20pt}{\Huge}
+% 
+% % this alters "before" spacing (the second length argument) to 0
+% \titlespacing*{\chapter}{0pt}{0pt}{40pt}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+%%%%%%%%%%%%%%%% Différentes versions
+\def\ChoixDeVersion{1}
+% ------- Remesure
+\newcommand{\VersionEvol}[2]{
+  \ifthenelse{
+    \equal{\ChoixDeVersion}{FALSE}
+             }{#1}{#2}
+}
+
+\newcommand{\equalsNothing}[2]{
+\ifthenelse{\equal{FALSE}{\ChoixDeVersion}}{#1}{#2}
+}
+
+\newcommand{\VersionRadar}[2]{
+  \ifthenelse{
+    \equal{\ChoixDeVersion}{2}
+             }{#1}{#2}
+}
+
+\newcommand{\EditIf}[4]{
+\ifthenelse{
+\equal{#1}{#2}
+}{#3}{#4}
+}
+
+% \newcommand{\VersionEvol}[2]{%
+%     \IfEqCase{\Sexpr}{%
+%         {FALSE}{#2}%
+%         {TRUE}{#2}%
+%         % you can add more cases here as desired
+%     }[\PackageError{tree}{Undefined option to tree: #1}{}]%
+% }%
+
+% ------- Détail par groupe
+\newcommand{\VersionGroupe}[2]{
+  \ifthenelse{
+    \equal{\ChoixDeVersion}{0}
+             }{#1}{#2}
+}
+% ------- Détail par type de peuplement
+\newcommand{\VersionTypo}[2]{
+  \ifthenelse{
+    \equal{\ChoixDeVersion}{0}
+             }{#1}{#2}
+}
+% % ------- Inventaire bois mort
+% \newcommand{\VersionBM}[2]{
+%   \ifthenelse{
+%     \equal{\ChoixDeVersion}{DetailBM}
+%              }{#1}{#2}
+% }
+% ------- Cartographie
+\newcommand{\VersionCarto}[2]{
+  \ifthenelse{
+    \equal{\ChoixDeVersion}{1}
+             }{#1}{#2}
+}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\begin{document}
+
+
+\thispagestyle{empty} % la page en tour n'a pas de numéro de page
+\EditIf{FALSE}{TRUE}{
+\EditIf{FALSE}{TRUE}{
+\begin{multicols}{3}
+\includegraphics[height=1cm]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/data/images/logos/logoEDF.png} %changement ../../
+\begin{center}
+\includegraphics[height=1.5cm]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/data/images/logos/logoRNF.png} %changement ../../
+\end{center}
+\begin{flushright}
+\includegraphics[height=1cm]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/data/images/logos/logoONF.png} % changement
+\end{flushright}
+\end{multicols}
+
+\vspace*{1.5cm}
+\begin{center}
+\textbf{SUIVI DENDROMETRIQUE DES RESERVES FORESTIERES}
+% \date{\today}
+
+% \end{center}
+% 
+% \begin{center}
+% Dispositif n°disp_num : NomDisp
+Dispositif n°192 : Laissey - Cycle 1\\
+Carnet d'analyse automatisé
+% \end{center}
+
+\vspace*{4cm}
+% \begin{center}
+\includegraphics[width=15cm, height=11cm]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/data/images/photos/001.png}
+% \end{center}
+
+\vspace*{1cm}
+% \begin{center}
+\today
+
+\vspace*{2cm}
+
+\end{center}
+
+\begin{multicols}{3}
+\includegraphics[height=1.5cm]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/data/images/images_PNC/Logo_FNADT_2.jpg} %changement ../../
+\begin{center}
+\includegraphics[height=1.5cm]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/data/images/images_Fleckenstein/LOGO_PNRVN-Q-2017-grand.jpg}
+\end{center}
+\begin{flushright}
+\includegraphics[height=1.5cm]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/data/images/images_Fleckenstein/Grand_Est_logo_RVB.jpg} % changement
+\end{flushright}
+\end{multicols}
+
+% \begin{titlepage}
+% \thispagestyle{empty} % page sans en-tête ni pieds de page (pas de numéro)
+% \setcounter{page}{0}
+% \newgeometry{left=1.5cm,bottom=1cm}
+% \begin{sffamily}
+% \parindent=0pt % supprime l'indentation de la page
+% 
+% \begin{minipage}{0.4\textwidth}
+%   \begin{flushleft} \large
+%     \includegraphics[scale=0.45]{Images/LogoMA}
+%   \end{flushleft}
+% \end{minipage}
+% \begin{minipage}{0.6\textwidth}
+%   \begin{flushright} \large
+%     \includegraphics[scale=0.45]{Images/LogoMA1}
+%   \end{flushright}
+% \end{minipage}
+% 
+% \vspace*{3cm}
+% % \hrulefill
+% \rule{\textwidth}{0.5mm}
+% \begin{center}
+%   {\huge \bfseries{Suivi des espaces boisés du \\ Parc Naturel Régional des Vosges du Nord}} \\
+%   {\large par un réseau de placettes permanentes}
+% \end{center}
+% \rule{\textwidth}{0.5mm}
+% 
+% \begin{center}
+%   \makebox[\textwidth]{\includegraphics[height=10cm]{Images/CarteHetre}}
+% \end{center}
+% 
+% \begin{footnotesize}
+% \begin{center}
+%   Avec le financement de la Direction Régionale de l'Alimentation, \\
+%   de l'Agriculture et de la Forêt d'Alsace et de Lorraine\\
+%   - juillet 2015 -
+% \end{center}
+% \end{footnotesize}
+% 
+% \vspace*{2cm}
+% \begin{minipage}{0.4\textwidth}
+%   \begin{flushleft} \large
+%     \includegraphics[scale=0.45]{Images/RA}
+%   \end{flushleft}
+% \end{minipage}
+%   \begin{minipage}{0.6\textwidth}
+%     \begin{flushright} \large
+%       \includegraphics[scale=0.45]{Images/RL}
+%     \end{flushright}
+%   \end{minipage}
+% \end{sffamily}
+% \restoregeometry
+% \end{titlepage}
+}{
+\begin{multicols}{3}
+\includegraphics[height=1cm]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/data/images/logos/logoEDF.png} %changement ../../
+\begin{center}
+\includegraphics[height=1.5cm]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/data/images/logos/logoRNF.png} %changement ../../
+\end{center}
+\begin{flushright}
+\includegraphics[height=1cm]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/data/images/logos/logoONF.png} % changement
+\end{flushright}
+\end{multicols}
+
+\vspace*{1.5cm}
+\begin{center}
+\textbf{SUIVI DENDROMETRIQUE DES RESERVES FORESTIERES}
+% \date{\today}
+
+% \end{center}
+% 
+% \begin{center}
+% Dispositif n°disp_num : NomDisp
+Dispositif n°192 : Laissey - Cycle 1\\
+Carnet d'analyse automatisé
+% \end{center}
+
+\vspace*{2cm}
+% \begin{center}
+\includegraphics[height=13cm]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/data/images/photos/001.png}
+% \end{center}
+
+\vspace*{1cm}
+% \begin{center}
+\today
+
+\vspace*{1cm}
+
+\end{center}
+
+% \begin{center}
+% \begin{multicols}{2}
+% \includegraphics[height=1.5cm]{LogoFNADT} %changement ../../
+% \includegraphics[height=1.5cm]{LogoUE} % changement
+% % \begin{flushright}
+% % \includegraphics[height=1.5cm]{LogoPNC}
+% % \end{flushright}
+% \end{multicols}
+% \end{center}
+
+\centering
+\begin{minipage}[t]{\dimexpr.7\textwidth-\tabcolsep-.5pt}
+\centering
+\includegraphics[height=3cm]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/data/images/images_Fleckenstein/LOGO_PNRVN-Q-2017-grand.jpg} %changement ../../
+\hspace{0.5cm}
+\includegraphics[height=2cm]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/data/images/images_Fleckenstein/Grand_Est_logo_RVB.jpg}
+% \begin{flushright}
+% \includegraphics[height=1.5cm]{LogoUE} % changement
+% \end{flushright}
+\end{minipage}
+}
+}{
+
+\vspace*{2.5cm}
+\begin{center}
+\textbf{SUIVI DENDROMETRIQUE DES RESERVES FORESTIERES}
+% \date{\today}
+
+% \end{center}
+% 
+% \begin{center}
+% Dispositif n°disp_num : NomDisp
+Dispositif n°192 : Laissey - Cycle 1\\
+Carnet d'analyse automatisé
+% \end{center}
+
+\vspace*{4cm}
+% \begin{center}
+\includegraphics[width=15cm]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/data/images/photos/001.png}
+% \end{center}
+
+\vspace*{1cm}
+% \begin{center}
+\today
+
+\vspace*{2cm}
+
+\end{center}
+
+\begin{multicols}{3}
+\includegraphics[height=1cm]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/data/images/logos/logoEDF.png} %changement ../../
+\begin{center}
+\includegraphics[height=1.5cm]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/data/images/logos/logoRNF.png} %changement ../../
+\end{center}
+\begin{flushright}
+\includegraphics[height=1cm]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/data/images/logos/logoONF.png} % changement
+\end{flushright}
+\end{multicols}
+
+% \begin{titlepage}
+% \thispagestyle{empty} % page sans en-tête ni pieds de page (pas de numéro)
+% \setcounter{page}{0}
+% \newgeometry{left=1.5cm,bottom=1cm}
+% \begin{sffamily}
+% \parindent=0pt % supprime l'indentation de la page
+% 
+% \begin{minipage}{0.4\textwidth}
+%   \begin{flushleft} \large
+%     \includegraphics[scale=0.45]{Images/LogoMA}
+%   \end{flushleft}
+% \end{minipage}
+% \begin{minipage}{0.6\textwidth}
+%   \begin{flushright} \large
+%     \includegraphics[scale=0.45]{Images/LogoMA1}
+%   \end{flushright}
+% \end{minipage}
+% 
+% \vspace*{3cm}
+% % \hrulefill
+% \rule{\textwidth}{0.5mm}
+% \begin{center}
+%   {\huge \bfseries{Suivi des espaces boisés du \\ Parc Naturel Régional des Vosges du Nord}} \\
+%   {\large par un réseau de placettes permanentes}
+% \end{center}
+% \rule{\textwidth}{0.5mm}
+% 
+% \begin{center}
+%   \makebox[\textwidth]{\includegraphics[height=10cm]{Images/CarteHetre}}
+% \end{center}
+% 
+% \begin{footnotesize}
+% \begin{center}
+%   Avec le financement de la Direction Régionale de l'Alimentation, \\
+%   de l'Agriculture et de la Forêt d'Alsace et de Lorraine\\
+%   - juillet 2015 -
+% \end{center}
+% \end{footnotesize}
+% 
+% \vspace*{2cm}
+% \begin{minipage}{0.4\textwidth}
+%   \begin{flushleft} \large
+%     \includegraphics[scale=0.45]{Images/RA}
+%   \end{flushleft}
+% \end{minipage}
+%   \begin{minipage}{0.6\textwidth}
+%     \begin{flushright} \large
+%       \includegraphics[scale=0.45]{Images/RL}
+%     \end{flushright}
+%   \end{minipage}
+% \end{sffamily}
+% \restoregeometry
+% \end{titlepage}
+}
+
+
+\tableofcontents
+\thispagestyle{empty} % la page en tour n'a pas de numéro de page
+\setcounter{page}{0}
+
+
+
+\chapter*{Introduction}
+\addcontentsline{toc}{chapter}{Introduction}
+Le présent carnet a été réalisé par Réserves naturelles de France (RNF), grâce à la participation de l'Office National des Forêts (ONF) et d'Electricité de France (EDF).\\
+Il est issu du développement d'un certain nombre de scripts d'analyse réalisés sous R Studio et utilise des sources de données diverses (voir ci-dessous).\\
+
+Le carnet est accompagné :
+\begin{itemize}
+\item d'un tableur excel et d'un shapefile compilant l'ensemble des résultats par placette
+\item de documents facilitant la remesure (plan de localisation des arbres, fiche et tableur de remesure).
+\end{itemize}
+Pour plus de renseignements, une notice est disponible sur le site internet de RNF (www.reserves-naturelles.o\\ rg/sites/default/files/fichiers/notice\_psdrf.pdf) ou sur demande (rnf@espaces-naturels.fr).\\
+
+\textbf{Données dendrométriques}\\
+Les données dendrométriques sont relevées via l'application du Protocole de Suivi Dendrométrique des Réserves forestières (PSDRF) dont la notice peut être retrouvée sur le site internet de RNF (www.reserves-naturelles.org) ou sur demande (rnf@espaces-naturels.fr).\\
+
+Le PSDRF a été formalisé par AgroParisTech-ENGREF en partenariat avec l'Office National des Forêts (ONF), Réserves Naturelles de France (RNF), l'Institut National de Recherche en Sciences et Technologies pour l'Environnement et l'Agriculture (IRSTEA) et l'Institut Géographique National (IGN), sur financements du ministère de l'environnement en 2005. Il a pour finalité de décrire les peuplements protégés par les réserves forestières (réserves naturelles et biologiques) de manière robuste et harmonisée.\\
+
+Son assise dendrométrique et le recours aux placettes permanentes permettent également de suivre efficacement l'évolution des caractéristiques des peuplements dans le temps (chaque cycle de mesure étant espacé d'une dizaine d'années). Elle facilite la comparaison avec des contextes de forêts diversement gérées, du fait de sa compatibilité avec les dispositifs de suivi utilisés en gestion forestière.\\
+
+Fin \the\year, le PSDRF a été appliqué sur 142 dispositifs ; soit sur 73 réserves biologiques (RB), 41 réserves naturelles (RN), et 12 dispositifs hors réserves ; soit \np{107} placettes relevées sur \np{107} ha et couvrant ainsi la majorité des grands types d'habitats forestiers français.\\
+
+\textbf{Métadonnées}\\
+On appelle ici métadonnées les données non dendrométriques associées au dispositif sur lequel a été installé le PSDRF. On distingue trois types de métadonnées :\
+
+\begin{enumerate}
+\item Les métadonnées liées à la stratégie d'échantillonnage : taille du maillage et surface échantillonnée, angle relascopique et diamètre précomptable associé, rayons des deux placettes concentriques.
+\item Les métadonnées dites contextuelles : date de dernière exploitation, habitats naturels.
+\item Les métadonnées liées à la localisation des placettes : coordonnées géographiques, plans de cheminement, repérage du centre des placettes.
+\end{enumerate}
+Il est important de préciser ici que l'absence de certaines métadonnées peut bloquer l'édition de certaines parties de ce carnet de traitement.
+
+\part{Contexte}
+\chapter{Présentation du dispositif}
+% \section{Généralités}
+\section{Renseignements administratifs}
+La table \ref{Statuts} présente les informations administratives liées au dispositif. Un dispositif peut être intégré au sein d'un ou plusieurs espaces naturels protégés. Il peut également être rattaché à un projet de réserve, voire n'être rattaché à aucun statut de protection particulier. Ainsi, les champs "code INPN", "surface" et "date de création" peuvent ne pas être remplis. Les communes listées sont celles concernées par le périmètre du dispositif et non du ou des statuts auxquels ce dernier peut être rattaché.
+
+% latex table generated in R 3.6.0 by xtable 1.8-4 package
+% Thu Apr 02 11:34:27 2020
+\begin{table}[ht]
+\centering
+\begingroup\footnotesize
+\begin{tabular}{M{4cm}|M{2.5cm}|M{2.5cm}|M{2.5cm}|M{2.5cm}}
+  \hline
+Nom & Code Postal & Communes Concernées & Département & Pays \\ 
+  \hline
+Laissey & 25820 & Laissey & 25 & France \\ 
+   \hline
+\end{tabular}
+\endgroup
+\label{}
+\end{table}
+% latex table generated in R 3.6.0 by xtable 1.8-4 package
+% Thu Apr 02 11:34:27 2020
+\begin{table}[ht]
+\centering
+\begingroup\footnotesize
+\begin{tabular}{c|cc|c|c}
+  \hline
+Nom & Code Postal & Communes Concernées & Département & Pays \\ 
+  \hline
+Laissey & 25820 & Laissey & 25 & France \\ 
+  \end{tabular}
+\endgroup
+\caption{Informations administratives sur le dispositif} 
+\label{Statuts}
+\end{table}
+
+
+\section{Contacts}
+La table \ref{Contacts} présente le ou les contacts des personnes référentes du dispositif. Les opérateurs ayant participé aux mesures ne sont pas listés ici.
+
+% latex table generated in R 3.6.0 by xtable 1.8-4 package
+% Thu Apr 02 11:34:27 2020
+\begin{table}[ht]
+\centering
+\begingroup\footnotesize
+\begin{tabular}{|M{3cm}|M{3cm}}
+  \hline
+  & GUYON Delphine \\ 
+  \hline
+E-Mail & delphine.guyon@onf.fr \\ 
+  Rôle & Référent \\ 
+   \hline
+\end{tabular}
+\endgroup
+\caption{Contacts} 
+\label{Contacts}
+\end{table}
+
+\FloatBarrier
+\newpage
+
+
+
+\section{Echantillonnage}
+\subsection{Stratégie d'échantillonnage}
+Installé en 2019, le dispositif a fait l'objet d'un seul cycle de mesure, réalisé en 2019 au cycle 1.\\
+Le tableau \ref{Echantillonnage} résume les principaux paramètres de l'échantillonnage. \\
+
+% latex table generated in R 3.6.0 by xtable 1.8-4 package
+% Thu Apr 02 11:34:28 2020
+\begin{table}[ht]
+\centering
+\begingroup\footnotesize
+\begin{tabular}{M{2.5cm}|M{4cm}}
+  \hline
+  & Cycle 1 \\ 
+  \hline
+Nombre de placettes & 107 \\ 
+   \hline
+Densité du maillage (nbre de placettes concernées) & Strate 1 : 1 placette/1 ha (107)
+ \\ 
+   \hline
+Angle relascopique (nbre de placettes concernées) & 3 (107) \\ 
+   \hline
+Diamètre de précomptage pour l'angle fixe (cm) & 30 (107) \\ 
+   \hline
+Nombre moyen d'arbres (franc-pied) par placette & 4.8 \\ 
+   \hline
+\end{tabular}
+\endgroup
+\caption{Principaux paramètres de l'échantillonnage global.} 
+\label{Echantillonnage}
+\end{table}
+
+\FloatBarrier
+
+\subsection{Nombre d'individus échantillonnés}
+Le tableau \ref{Releves} liste les éléments échantillonnés par le PSDRF pour le dispositif considéré. Sont distingués, selon leur origine végétative, les tiges de franc-pied et les tiges de taillis. Le nombre de billons au sol ne correspond pas nécessairement à un nombre d'individus ; un chablis pouvant par exemple être découpé en plusieurs billons homogènes, en termes de décomposition et de diamètre.\\
+
+% latex table generated in R 3.6.0 by xtable 1.8-4 package
+% Thu Apr 02 11:34:28 2020
+\begin{table}[ht]
+\centering
+\begingroup\footnotesize
+\begin{tabular}{M{3cm}|M{1cm}|M{3cm}}
+  \hline
+  & Cycle 1 &   \\ 
+  \hline
+\multirow{2}{*}{Arbres vivants} & 517 & Tiges de franc-pied \\ 
+   & 720 & Tiges de taillis \\ 
+   \hline
+\multirow{3}{*}{Bois mort sur pied} & 284 & Arbres morts sur pied \\ 
+   & 156 & Arbres morts de type chandelle \\ 
+   & 98 & Souches \\ 
+   \hline
+\multirow{2}{*}{Bois mort au sol} & 79 & Billons au sol de diam sup à 30 cm \\ 
+   & 815 & Billons au sol de diam inf à 30 cm \\ 
+   \hline
+Régénération & 723 & Relevés de régénération \\ 
+   \hline
+\end{tabular}
+\endgroup
+\caption{Principaux paramètres de l'échantillonnage global.} 
+\label{Releves}
+\end{table}
+
+
+Le tableau \ref{Tarifs} situé en annexe \ref{AnnexeTarifs} rappelle les tarifs de cubage retenus par l'opérateur.\\
+La figure \ref{fig:DiamDist} également située en annexe \ref{AnnexeEchantillon} permet de vérifier la cohérence du jeu de données (dernier cycle d'inventaire) avec les règles métiers précisées dans le protocole . Elle permet notamment de détecter les arbres limites\footnote{Les arbres limites sont les individus relevés en dehors de  la zone d'échantillonnage. Ils sont soit relevés par erreur, soit relevés dans la perspective des campagnes d'échantillonnage à venir. Ils ne sont néanmoins jamais pris en compte dans les calculs.}.\\
+
+\FloatBarrier
+\newpage
+
+\subsection{Habitats naturels échantillonnés}
+Le tableau \ref{TabMilieux} présente les habitats naturels échantillonnés sur le dispositif au dernier passage en inventaire. A noter que la qualité de ces informations est tributaire de la fiabilité des relevés initiaux (ancienneté et méthodologie de réalisation de la cartographie des habitats). Si aucune cartographie des habitats n'est disponible, ces données peuvent être relevées et transmises \textit{a posteriori} (\textit{id est} dans l'intervalle entre deux campagnes par exemples).
+% latex table generated in R 3.6.0 by xtable 1.8-4 package
+% Thu Apr 02 11:34:28 2020
+\begin{table}[ht]
+\centering
+\begingroup\footnotesize
+\begin{tabular}{M{1.5cm}|M{0.5\textwidth}|M{1.5cm}}
+  \hline
+Habitat & Intitulé CORINE Biotopes & Nombre de placettes \\ 
+  \hline
+41.1 & Hêtraies & 107 \\ 
+   \hline & \multicolumn{1}{|r|}{\textbf{Total}} & 107\\ \cline{2-3}\end{tabular}
+\endgroup
+\caption{Habitats naturels échantillonnés par le PSDRF (et nombre de placettes correspondantes).} 
+\label{TabMilieux}
+\end{table}
+
+
+
+% \renewcommand{\thechapter}{\thepart.\arabic{chapter}} TODO : à paramétrer
+
+
+
+
+\part{Bilan au cycle 
+1
+}
+
+                 
+\chapter{Bois Vivant}
+                
+                
+
+
+\section{A l'échelle du dispositif}
+\subsection{Moyennes et variations}
+Le tableau \ref{DendroBisDisp_-1} présente la moyenne des principales caractéristiques dendrométriques (volume, surface terrière et nombre de tiges à l'hectare) pour les arbres vivants, accompagnées du coefficient de variation\footnote{Le coefficient de variation (CV) est le rapport de l'écart-type à la moyenne. Plus la valeur du coefficient de variation est faible, plus les valeurs sont homogènes et plus l'estimation est meilleure} et de la précision\footnote{L'erreur relative, exprimée en pourcentage, est liée à l'effort d'échantillonnage. Plus il y a de placettes échantillonnées, plus la précision est meilleure. La précision souhaitée est, dans le cas de ce protocole, située aux alentours de 10\% sur le volume vivant.} associée.
+% \textcolor{red}{(A REFORMULER)}  \\
+On distingue ici, selon leur origine végétative, les arbres de franc-pied du taillis. Ainsi :
+\begin{itemize}
+\item les perches de franc-pied désignent les arbres de franc-pied de diamètre inférieur à 17, 5 cm
+\item les précomptables de franc-pied désignent les arbres de franc-pied de diamètre supérieur à 17, 5 cm
+\item le taillis désigne les arbres de toutes dimensions appartenant à une cépée de plusieurs tiges.
+\end{itemize}
+La ligne "total" inclut à la fois les arbres de franc-pied et le taillis.
+% latex table generated in R 3.6.0 by xtable 1.8-4 package
+% Thu Apr 02 11:34:30 2020
+\begin{table}[ht]
+\centering
+\begingroup\footnotesize
+\begin{tabular}{M{1cm}|M{1.8cm}|M{3.5cm}|M{1.8cm}|M{1.8cm}|M{1.8cm}|M{1.5cm}}
+  \hline
+Cycle & Population &   & N & G & V & Nombre de placettes \\ 
+  \hline
+\multirow{12}{*}{1} & \multirow{4}{*}{\parbox{2cm}{\centering Précomptables de franc-pied}} & Moyenne & 98.7 & 9.5 & 105.6 & \multirow{12}{*}{107} \\ 
+   \cline{3-6} &  & Coefficient de variation & 113.1 & 114.3 & 120.8 &  \\ 
+   \cline{3-6} &  & Erreur relative (\%) & 21.7 & 21.9 & 23.2 &  \\ 
+   \cline{3-6} &  & Intervalle de confiance & [77.3-120.1] & [7.4-11.6] & [81.1-130.1] &  \\ 
+   \cmidrule[0.8pt]{2-6} & \multirow{4}{*}{Taillis} & Moyenne & 208.1 & 4.4 & 28.4 &  \\ 
+   \cline{3-6} &  & Coefficient de variation & 155.3 & 131.2 & 147.9 &  \\ 
+   \cline{3-6} &  & Erreur relative (\%) & 29.8 & 25.1 & 28.3 &  \\ 
+   \cline{3-6} &  & Intervalle de confiance & [146.1-270.1] & [3.3-5.5] & [20.4-36.4] &  \\ 
+   \cmidrule[0.8pt]{2-6} & \multirow{4}{*}{Total} & Moyenne & 98.7 & 9.5 & 105.6 &  \\ 
+   \cline{3-6} &  & Coefficient de variation & 113.1 & 114.3 & 120.8 &  \\ 
+   \cline{3-6} &  & Erreur relative (\%) & 21.7 & 21.9 & 23.2 &  \\ 
+   \cline{3-6} &  & Intervalle de confiance & [77.3-120.1] & [7.4-11.6] & [81.1-130.1] &  \\ 
+   \hline
+\end{tabular}
+\endgroup
+\caption{Principales caractéristiques dendrométriques pour les arbres vivants\\\footnotesize{N = densité de tiges (/ha)\\G = surface terrière (m\up{2}/ha)\\V = volume (m\up{3}/ha)}} 
+\label{DendroBisDisp_-1}
+\end{table}
+
+
+La figure \ref{fig:GraphDendroDisp_-1}\footnote{Ces figures (boites à moustache) permettent d'observer la répartition des données, la position de la valeur médiane et la dispersion des données. Le rectangle correspond à l'intervalle contenant la moitié des observations. Lorsqu'une observation se trouve au-delà des valeurs adjacentes (les "moustaches"), elle peut être considérée comme extrême.} complète le tableau \ref{DendroBisDisp_-1} en illustrant la variabilité des données entre les placettes.\\
+\begin{figure}[h]
+
+{\centering \includegraphics[width=.75\linewidth]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/out/192-Laissey/carnet/figures/Cycle1/DispositifGraphDendroDisp_-1-1} 
+
+}
+
+\caption[Variabilité entre les placettes des principales caractéristiques dendrométriques pour les arbres vivants ]{Variabilité entre les placettes des principales caractéristiques dendrométriques pour les arbres vivants }\label{fig:GraphDendroDisp_-1}
+\end{figure}
+
+
+\FloatBarrier
+A la différence du tableau précédent, le tableau \ref{StructureBisDisp_-1} présente les principales caractéristiques dendrométriques (volume, surface terrière et nombre de tiges à l'hectare) des arbres vivants par catégories de diamètre, accompagnée de leur coefficient de variation et précision.\\
+Dans ce tableau, les arbres de franc-pied et les tiges de taillis ne sont pas différenciées.
+
+% latex table generated in R 3.6.0 by xtable 1.8-4 package
+% Thu Apr 02 11:34:33 2020
+\begin{table}[ht]
+\centering
+\begingroup\footnotesize
+\begin{tabular}{M{1cm}|M{1.8cm}|M{3.5cm}|M{1.8cm}|M{1.8cm}|M{1.8cm}|M{1.5cm}}
+  \hline
+Cycle & Cat &   & N & G & V & Nombre de placettes \\ 
+  \hline
+\multirow{16}{*}{1} & \multirow{4}{*}{PB} & Moyenne & 43.1 & 1.7 & 13 & \multirow{16}{*}{107} \\ 
+   \cline{3-6} &  & Coefficient de variation & 159.4 & 158.9 & 159.8 &  \\ 
+   \cline{3-6} &  & Erreur relative (\%) & 30.5 & 30.5 & 30.6 &  \\ 
+   \cline{3-6} &  & Intervalle de confiance & [30-56.2] & [1.2-2.2] & [9-17] &  \\ 
+   \cmidrule[0.8pt]{2-6} & \multirow{4}{*}{BM} & Moyenne & 42.1 & 4.3 & 46.8 &  \\ 
+   \cline{3-6} &  & Coefficient de variation & 128 & 127.9 & 131 &  \\ 
+   \cline{3-6} &  & Erreur relative (\%) & 24.5 & 24.5 & 25.1 &  \\ 
+   \cline{3-6} &  & Intervalle de confiance & [31.8-52.4] & [3.2-5.4] & [35.1-58.5] &  \\ 
+   \cmidrule[0.8pt]{2-6} & \multirow{4}{*}{GB} & Moyenne & 11.6 & 2.7 & 34.3 &  \\ 
+   \cline{3-6} &  & Coefficient de variation & 178.4 & 181.4 & 182.4 &  \\ 
+   \cline{3-6} &  & Erreur relative (\%) & 34.2 & 34.8 & 34.9 &  \\ 
+   \cline{3-6} &  & Intervalle de confiance & [7.6-15.6] & [1.8-3.6] & [22.3-46.3] &  \\ 
+   \cmidrule[0.8pt]{2-6} & \multirow{4}{*}{TGB} & Moyenne & 1.8 & 0.8 & 11.5 &  \\ 
+   \cline{3-6} &  & Coefficient de variation & 211 & 215.9 & 216.9 &  \\ 
+   \cline{3-6} &  & Erreur relative (\%) & 40.4 & 41.4 & 41.6 &  \\ 
+   \cline{3-6} &  & Intervalle de confiance & [1.1-2.5] & [0.5-1.1] & [6.7-16.3] &  \\ 
+   \hline
+\end{tabular}
+\endgroup
+\caption{Structure du peuplement par catégories de bois (toutes tiges confondues)\\ \vspace{0.2cm}\footnotesize{PER (Perches) = diamètre compris entre 7, 5 cm et 17, 5 cm\\PB (Petits Bois) = diamètre compris entre 17, 5 cm et 27, 5 cm\\BM (Bois Moyens) = diamètre compris entre 27, 5 cm et 47, 5 cm\\GB (Gros Bois) = diamètre compris entre 47, 5 cm et 67, 5 cm\\TGB (Très Gros Bois) = diamètre supérieur à 67, 5 cm.}} 
+\label{StructureBisDisp_-1}
+\end{table}
+
+
+\FloatBarrier
+\newpage
+\subsection {Structure}
+La figure \ref{fig:ClasseDisp_-1} permet de visualiser la répartition du volume et du nombre de tiges par classe de diamètre (espacées chacune de 5 cm). On distingue ici, selon leur origine végétative, les arbres de franc-pied des tiges de taillis.
+
+\begin{figure}[h]
+
+{\centering \includegraphics[width=\maxwidth]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/out/192-Laissey/carnet/figures/Cycle1/DispositifClasseDisp_-1-1} 
+
+}
+
+\caption[Répartition du volume et du nombre de tiges par classes de diamètre (arbres vivants)]{Répartition du volume et du nombre de tiges par classes de diamètre (arbres vivants).}\label{fig:ClasseDisp_-1}
+\end{figure}
+
+
+
+\FloatBarrier
+
+\EditIf{FALSE}{TRUE}{
+\subsection{Hauteurs}
+La figure \ref{fig:HauteursDisp_-1} représente les hauteurs d'arbres par classe de diamètre.
+
+\FloatBarrier
+
+
+\FloatBarrier
+}{}
+
+\newpage
+\subsection{Composition}
+Sur le dispositif, 35 espèces sous forme de semis, de brins de taillis ou d'arbres de franc-pied ont été échantillonnées. La figure \ref{fig:CompoGlobalDisp_-1} donne une  image  de la répartition de la densité des différentes essences dans chacun des stades de vie de l'arbre :
+\begin{itemize}
+\item semis (inférieurs à 50 cm de hauteur ; exprimé en pourcentage de recouvrement),
+\item classes de régénération (tiges de hauteur supérieure à 50 cm et de diamètre inférieur à 7, 5 cm ;  classes 1, 2 et 3).
+\item brins de taillis (tiges de diamètre supérieur à 7, 5 cm)
+\item perches de franc-pied (tiges dont le diamètre est compris entre 7, 5 et 17, 5 cm)
+\item arbres précomptables (tiges de diamètre supérieur à 17, 5 cm)
+\end{itemize}
+
+
+
+\begin{figure}[h]
+
+{\centering \includegraphics[width=\maxwidth]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/out/192-Laissey/carnet/figures/Cycle1/DispositifCompoGlobalDisp_-1-1} 
+
+}
+
+\caption[Répartition de la densité de tiges entre les essences selon les différents stades de vie de l'arbre (tiges/ha)]{Répartition de la densité de tiges entre les essences selon les différents stades de vie de l'arbre (tiges/ha).\\\footnotesize{Recouvrement = hauteur semis < 50 cm\\Classe 1 = hauteur semis > 50cm et < 1, 50 m\\Classe 2 = hauteur semis > 1, 50 m et diamètre < 2, 5 cm\\Classe 3 = 2, 5 cm < diamètre < 7, 5 cm\\Taillis = diamètre > 7, 5 cm\\Perches = diamètre compris entre 7, 5 cm et 30 cm\\Précomptables = diamètre > 30 cm}}\label{fig:CompoGlobalDisp_-1}
+\end{figure}
+
+
+\FloatBarrier
+
+La figure \ref{fig:CompoDisp_-1} illustre la part relative des  différentes essences relevées, selon un regroupement opéré et précisé dans le tableau \ref{EssReg} en annexe \ref{Regroupement}. Elle est constituée  de deux cercles concentriques :
+\begin{itemize}
+\item Le cercle "intérieur" présente la part des  différentes essences en nombre de tige (Nha)
+\item Le cercle "extérieur" présente la part des différentes essences en volume (m\up{3}/ha).
+\end{itemize}
+% \clearpage
+\begin{figure}[h]
+
+{\centering \includegraphics[width=\maxwidth]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/out/192-Laissey/carnet/figures/Cycle1/DispositifCompoDisp_-1-1} 
+
+}
+
+\caption[Répartition des différentes essences relevées - en nombre de tiges et en volume]{Répartition des différentes essences relevées - en nombre de tiges et en volume.}\label{fig:CompoDisp_-1}
+\end{figure}
+
+
+Le tableau \ref{TabCompoBisDisp_-1} précise les valeurs absolues et relatives pour chaque groupe d'essence, en nombre de tiges et en volume.
+
+% latex table generated in R 3.6.0 by xtable 1.8-4 package
+% Thu Apr 02 11:34:39 2020
+\begin{table}[H]
+\centering
+\begingroup\footnotesize
+\begin{tabular}{ccccc}
+  \hline
+Groupes d'essence & \multicolumn{2}{|c}{N} & \multicolumn{2}{|c}{V} \\ 
+  \hline
+AF & \multicolumn{1}{|c|}{30.4} & \color{blue}30.8 \% & \multicolumn{1}{|c|}{25.4} & \color{blue}24.1 \% \\ 
+   \hline
+AR & \multicolumn{1}{|c|}{0.6} & \color{blue}0.6 \% & \multicolumn{1}{|c|}{0.1} & \color{blue}0.1 \% \\ 
+   \hline
+CHA & \multicolumn{1}{|c|}{5.7} & \color{blue}5.7 \% & \multicolumn{1}{|c|}{3.1} & \color{blue}2.9 \% \\ 
+   \hline
+CHE & \multicolumn{1}{|c|}{13.7} & \color{blue}13.8 \% & \multicolumn{1}{|c|}{7.8} & \color{blue}7.4 \% \\ 
+   \hline
+ERA & \multicolumn{1}{|c|}{12.3} & \color{blue}12.5 \% & \multicolumn{1}{|c|}{11.9} & \color{blue}11.3 \% \\ 
+   \hline
+FRE & \multicolumn{1}{|c|}{16.2} & \color{blue}16.4 \% & \multicolumn{1}{|c|}{15.2} & \color{blue}14.4 \% \\ 
+   \hline
+HET & \multicolumn{1}{|c|}{19.9} & \color{blue}20.1 \% & \multicolumn{1}{|c|}{42} & \color{blue}39.8 \% \\ 
+   \hline
+\end{tabular}
+\endgroup
+\caption{Répartition absolue et relative des différentes essences relevées - en nombre de tiges et en volume.} 
+\label{TabCompoBisDisp_-1}
+\end{table}
+
+\FloatBarrier
+\clearpage
+
+\subsection{Composition et structure}
+La figure \ref{fig:CompoNGDisp_-1} précise la figure précédente en introduisant la notion de structure du peuplement. Ainsi, on visualise la distribution des essences relevées (regroupement précisé dans le tableau \ref{EssReg} en annexe \ref{Regroupement}) dans les différentes catégories de diamètre, à la fois en  densité et en volume, pour toutes tiges confondues (taillis et franc-pied).
+\begin{figure}[h]
+
+{\centering \includegraphics[width=\maxwidth]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/out/192-Laissey/carnet/figures/Cycle1/DispositifCompoNGDisp_-1-1} 
+
+}
+
+\caption{Composition absolue ou relative en nombre de tiges et en surface terrière, par catégories de bois.\\ \vspace{0.2cm}\footnotesize{PER (Perches) = diamètre compris entre 7, 5 cm et 17, 5 cm\\PB (Petits Bois) = diamètre compris entre 17, 5 cm et 27, 5 cm\\BM (Bois Moyens) = diamètre compris entre 27, 5 cm et 47, 5 cm\\GB (Gros Bois) = diamètre compris entre 47, 5 cm et 67, 5 cm\\TGB (Très Gros Bois) = diamètre supérieur à 67, 5 cm.}}\label{fig:CompoNGDisp_-1}
+\end{figure}
+
+
+\FloatBarrier
+
+\EditIf{FALSE}{TRUE}{
+\subsection{Etat sanitaire}
+La figure \ref{fig:Etat_SanitaireDisp_-1} représente la répartition de la densité de tiges par état sanitaire, en distinguant les résultats d'analyse par essence.
+
+\FloatBarrier
+}{}
+
+\chapter{Bois Mort}
+
+                
+
+
+\EditIf{1}{1}{
+
+Le bois mort est impliqué dans le cycle de vie de nombreuses espèces animales (insectes, oiseaux, mammifères, reptiles, amphibiens, etc...). Ils sont aussi extrêmement précieux pour d'autres organismes, comme les champignons, les plantes et les lichens. On estime qu'1/5 de la faune et de la flore de nos forêts ont besoin de l'habitat et de la nourriture offerts par le bois mort. Une grande diversité de types de bois mort (catégories de diamètres, stades de décomposition, etc.) est essentielle à l'accueil de l'ensemble du cortège saproxylique. La décomposition du bois, par les champignons lignicoles notamment, permet d'autre part de recycler la matière organique en nutriments essentiels à la régénération naturelle notamment dans les cas des résineux en montagne). Ce mécanisme entretient de fait la fertilité des sols forestiers.
+}{}
+
+
+
+\section{A l'échelle du dispositif}
+\EditIf{TRUE}{TRUE}{
+\subsection{Moyennes et variations}
+Le tableau \ref{BoisMortBisDisp_-1} présente la moyenne obtenue pour le volume de bois mort ainsi que sa répartition selon la taille et la position. Les moyennes sont accompagnées du coefficient de variation\footnote{Le coefficient de variation (CV) est le rapport de l'écart-type à la moyenne. Plus la valeur du coefficient de variation est faible, plus les valeurs sont homogènes et plus l'estimation est meilleure} et de la précision\footnote{L'erreur relative, exprimée en pourcentage, est liée à l'effort d'échantillonnage. Plus il y a de placettes échantillonnées, plus la précision est meilleure. La précision souhaitée est, dans le cas de ce protocole, située aux alentours de 10\% sur le volume vivant.} associée.\\
+
+% latex table generated in R 3.6.0 by xtable 1.8-4 package
+% Thu Apr 02 11:34:43 2020
+\begin{table}[ht]
+\centering
+\begingroup\footnotesize
+\begin{tabular}{M{0.8cm}|M{3.2cm}|M{1.5cm}|M{1.5cm}|M{1.5cm}|M{1.5cm}|M{1.5cm}|M{1.2cm}|}
+  \hline
+Cycle &   & Volume sur pied < 30 cm de diam & Volume sur pied > 30 cm de diam & Volume au sol < 30 cm de diam & Volume au sol > 30 cm de diam & Volume total & Nombre de placettes \\ 
+  \hline
+\multirow{4}{*}{1} & Moyenne & 5.4 & 1.8 & 21.5 & 4.9 & 33.6 & \multirow{4}{*}{107} \\ 
+   \cline{3-7} & Coefficient de variation & 158.9 & 304.9 & 120.5 & 308.8 & 110.8 &  \\ 
+   \cline{3-7} & Erreur relative (\%) & 30.4 & 58.4 & 23.1 & 59.2 & 21.2 &  \\ 
+   \cline{3-7} & Intervalle de confiance & [3.8-7] & [0.7-2.9] & [16.5-26.5] & [2-7.8] & [26.5-40.7] &  \\ 
+   \hline
+\end{tabular}
+\endgroup
+\caption{Volume de bois mort (total et selon la taille et la position)\\ \vspace{0.2cm}\footnotesize{Les volumes sont en m\up{3}/ha}} 
+\label{BoisMortBisDisp_-1}
+\end{table}
+
+\FloatBarrier
+
+La figure \ref{fig:GraphBMT2Disp_-1}\footnote{Ces figures (boites à moustache) permettent d'observer la répartition des données, la position de la valeur médiane et la dispersion des données. Le rectangle correspond à l'intervalle contenant la moitié des observations. Lorsqu'une observation se trouve au-delà des valeurs adjacentes (les « moustaches »), elle peut être considérée comme extrême.} complète le tableau \ref{BoisMortBisDisp_-1} en illustrant la variabilité des données.
+
+\begin{figure}[h]
+
+{\centering \includegraphics[width=\maxwidth]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/out/192-Laissey/carnet/figures/Cycle1/DispositifGraphBMT2Disp_-1-1} 
+
+}
+
+\caption[Variabilité des types de bois mort]{Variabilité des types de bois mort}\label{fig:GraphBMT2Disp_-1}
+\end{figure}
+
+
+\FloatBarrier
+\newpage
+
+\subsection{Structure}
+\subsubsection{Répartition du bois mort par classe de diamètre}
+
+La figure \ref{fig:HistBMClasse2Disp_-1}  permet de visualiser la répartition - en absolu et en relatif - du volume de bois mort par classe de diamètre (espacées chacune de 5 cm). On distingue ici les arbres morts au sol et morts sur pied.\\
+
+\begin{figure}[h]
+
+{\centering \includegraphics[width=\maxwidth]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/out/192-Laissey/carnet/figures/Cycle1/DispositifHistBMClasse2Disp_-1-1} 
+
+}
+
+\caption[Répartition des volumes de bois mort par classes de diamètre]{Répartition des volumes de bois mort par classes de diamètre}\label{fig:HistBMClasse2Disp_-1}
+\end{figure}
+
+
+\FloatBarrier
+
+La figure \ref{fig:BMPtypoDisp_-1} s'intéresse uniquement au bois mort sur pied et permet de visualiser la répartition - en absolu et en relatif - du volume, selon les 3 types de bois morts sur pied relevés par le PSDRF  (types arbres\footnote{\underline{Type arbre :} c'est le cas des arbres qui viennent de dépérir, ou bien des arbres qui ont perdu une partie de leurs rameaux fins, mais pas de parties importantes de leur squelette.}, chandelles\footnote{\underline{Type chandelle :} il comprend les volis de hauteur supérieure à 1, 30 m, ainsi que les arbres ayant perdu une partie importante de leur squelette.} et souches\footnote{\underline{Type souche :} il comprend les volis de hauteur inférieure à 1,30 m, ainsi que les souches non déracinées. Les souches sont échantillonnées quelle que soit leur hauteur.} ).
+
+\begin{figure}[h]
+
+{\centering \includegraphics[width=\maxwidth]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/out/192-Laissey/carnet/figures/Cycle1/DispositifBMPtypoDisp_-1-1} 
+
+}
+
+\caption{Répartition du bois mort sur pied par type.\\\footnotesize{Arbre = arbre mort ayant conservé son squelette d'arbre vivant\\Souches = hauteur < 1, 30 m\\Chandelles = arbre mort n'ayant pas conservé son squelette + hauteur > 1, 30 m.}}\label{fig:BMPtypoDisp_-1}
+\end{figure}
+
+
+\FloatBarrier
+\newpage
+
+\subsubsection{Ratio volume de bois mort / volume total}
+
+Cet indicateur exprime une potentialité en fonction de la productivité du peuplement. On considère qu'au-delà de 15\% en moyenne sur toutes les phases du cycle, on est dans des proportions proches des conditions naturelles.\\
+La figure \ref{fig:RatioBisDisp_-1}  est une représentation graphique du ratio. Elle  permet de visualiser la répartition - en absolu et en relatif - du volume de bois mort et de bois vivant par classe de diamètre (espacées chacune de 5 cm).\\
+
+\begin{figure}[h]
+
+{\centering \includegraphics[width=\maxwidth]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/out/192-Laissey/carnet/figures/Cycle1/DispositifRatioBisDisp_-1-1} 
+
+}
+
+\caption[Importance relative du bois mort par classes de diamètre]{Importance relative du bois mort par classes de diamètre.}\label{fig:RatioBisDisp_-1}
+\end{figure}
+
+
+\FloatBarrier
+
+
+
+\EditIf{19}{0}{}{
+\subsubsection{Diversité des stades de décomposition (pourriture et écorce) par types de bois mort}
+
+En plus de l'essence et du diamètre du bois mort, de nombreuses espèces saproxyliques sont particulièrement sensibles au stade de décomposition. On rencontre en effet des cortèges très différents selon les cas de figure (notamment chez les champignons lignicoles). L'application du PSDRF prévoit de relever cette information selon les classes suivantes
+
+\begin{table}[ht]
+\centering
+{\footnotesize
+\begin{tabular}{cc}
+\hline
+Pourriture & Ecorce\\
+\hline
+1. Dur ou non altéré & 1. Présente sur tout le billon\\
+2. Pourriture <1/4 du diamètre & 2. Présente sur plus de 50\% de la surface\\
+3. Pourriture entre 1/4 et 1/2 du diamètre & 3. Présente sur moins de 50\% de la surface\\
+4. Pourriture entre 1/2 et 3/4 du diamètre & 4. Absente du billon\\
+5. Pourriture supérieure à 3/4. & \\
+\hline
+\end{tabular}
+\caption{Codification des stades de décomposition (pourriture et écorce)}
+\label{TabCodeStadeDisp_-1}
+}
+\end{table}
+\FloatBarrier
+La figure \ref{BMStades2Disp_-1}  permet de visualiser la distribution du volume de bois mort selon la taille et la position par paires de stades de décomposition (pourriture et écorce)
+
+\begin{figure}[h]
+{\centering
+
+% \subfloat[Bois mort au sol < 30 cm\label{fig:BMStades2Disp_-1}]{\includegraphics[width = .49\linewidth]{paste0(repFigures, "Cycle", cycle_num, "/BMStades2Disp_-1-1")}}
+% \subfloat[Bois mort au sol > 30 cm\label{fig:BMStades2Disp_-1}]{\includegraphics[width = .49\linewidth]{paste0(repFigures, "Cycle", cycle_num, "/BMStades2Disp_-1-2")}}\\ %#\vspace{0.5cm}
+% \subfloat[Bois mort sur pied < 30 cm\label{fig:BMStades2Disp_-1}]{\includegraphics[width = .49\linewidth]{paste0(repFigures, "Cycle", cycle_num, "/BMStades2Disp_-1-3")}}
+% \subfloat[Bois mort sur pied > 30 cm\label{fig:BMStades2Disp_-1}]{\includegraphics[width = .49\linewidth]{paste0(repFigures, "Cycle", cycle_num, "/BMStades2Disp_-1-4")}}
+% }
+
+% \subfloat[Bois mort au sol < 30 cm\label{fig:BMStades2Disp_-1}]{\includegraphics[width = .49\linewidth]{paste0(FigPath, "BMStades2Disp_-1-1")}}
+% \subfloat[Bois mort au sol > 30 cm\label{fig:BMStades2Disp_-1}]{\includegraphics[width = .49\linewidth]{paste0(FigPath, "BMStades2Disp_-1-2")}}\\ %#\vspace{0.5cm}
+% \subfloat[Bois mort sur pied < 30 cm\label{fig:BMStades2Disp_-1}]{\includegraphics[width = .49\linewidth]{paste0(FigPath, "BMStades2Disp_-1-3")}}
+% \subfloat[Bois mort sur pied > 30 cm\label{fig:BMStades2Disp_-1}]{\includegraphics[width = .49\linewidth]{paste0(FigPath, "BMStades2Disp_-1-4")}}
+% }
+\subfloat[Bois mort au sol < 30 cm\label{fig:BMStades2Disp_-1}]{\includegraphics[width = .49\linewidth]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/out/192-Laissey/carnet/figures/Cycle1/DispositifBMStades2Disp_-1-1}}
+\subfloat[Bois mort au sol > 30 cm\label{fig:BMStades2Disp_-1}]{\includegraphics[width = .49\linewidth]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/out/192-Laissey/carnet/figures/Cycle1/DispositifBMStades2Disp_-1-2}}\\ %#\vspace{0.5cm}
+\subfloat[Bois mort sur pied < 30 cm\label{fig:BMStades2Disp_-1}]{\includegraphics[width = .49\linewidth]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/out/192-Laissey/carnet/figures/Cycle1/DispositifBMStades2Disp_-1-3}}
+\subfloat[Bois mort sur pied > 30 cm\label{fig:BMStades2Disp_-1}]{\includegraphics[width = .49\linewidth]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/out/192-Laissey/carnet/figures/Cycle1/DispositifBMStades2Disp_-1-4}}
+}
+
+\caption[Distribution des volumes de bois mort par stades de pourriture et par stades écorce]{Distribution des volumes de bois mort par stades de pourriture et par stades écorce}%\label{fig:BMStades2}
+\label{BMStades2Disp_-1}
+\end{figure}
+
+\FloatBarrier
+
+La figure \ref{fig:BMStades3Disp_-1} permet de visualiser la distribution du volume de bois mort par paires de stades de décomposition (pourriture et écorce), sans distinction de taille ou de position.
+\begin{figure}[ht]
+
+{\centering \includegraphics[width=\maxwidth]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/out/192-Laissey/carnet/figures/Cycle1/DispositifBMStades3Disp_-1-1} 
+
+}
+
+\caption[Répartition du volume de bois mort total par stades de pourriture et par stades écorce]{Répartition du volume de bois mort total par stades de pourriture et par stades écorce}\label{fig:BMStades3Disp_-1}
+\end{figure}
+
+
+\clearpage
+\FloatBarrier
+}
+
+
+
+\FloatBarrier
+
+\subsection{Composition}
+Sur les 35 espèces échantillonnées au total sur le dispositif, 21 présentent des signes de mortalité. La figure \ref{fig:DiversiteBoisMortDisp_-1} donne une  image  de la répartition du volume de bois mort représenté par les différentes essences selon la taille et la position.
+
+
+
+\begin{figure}[H]
+
+{\centering \includegraphics[width=\maxwidth]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/out/192-Laissey/carnet/figures/Cycle1/DispositifDiversiteBoisMortDisp_-1-1} 
+
+}
+
+\caption[Répartition des volumes de bois mort par essence (m3/ha)]{Répartition des volumes de bois mort par essence (m3/ha)}\label{fig:DiversiteBoisMortDisp_-1}
+\end{figure}
+
+
+\FloatBarrier
+
+La figure \ref{fig:CompoBoisMortDisp_-1} illustre la part relative des  différentes essences relevées en volume et selon un regroupement opéré et précisé dans le tableau \ref{EssReg} en annexe \ref{Regroupement}.
+
+\begin{figure}[h]
+
+{\centering \includegraphics[width=\maxwidth]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/out/192-Laissey/carnet/figures/Cycle1/DispositifCompoBoisMortDisp_-1-1} 
+
+}
+
+\caption[Répartition du volume de bois mort entre les différentes essences relevées]{Répartition du volume de bois mort entre les différentes essences relevées.}\label{fig:CompoBoisMortDisp_-1}
+\end{figure}
+
+
+\FloatBarrier
+
+\EditIf{FALSE}{TRUE}{
+\subsection{Orientation des billons de bois mort de diamètre > 30 cm}
+La figure \ref{fig:Orientation_futsDisp_-1} offre un aperçu de l'orientation des gros billons de bois morts (Diam > 30cm) inventoriés, par rapport à leur souche. Elle reflète les conditions de chute des billons de bois mort qui peuvent être liées aux conditions de croissance des arbres (anéomtropie, héliotropie, obstacle physique à la croissance, etc.) mais aussi aux conditions environnementales au moment de la chute de l'arbre ou du billon (tempête, etc.).
+
+
+\FloatBarrier
+}{}
+
+}{Pas de données renseignées}
+
+\chapter{Régénération}
+
+                
+
+
+
+\section{A l'échelle du dispositif}
+\EditIf{TRUE}{TRUE}{
+
+\subsection{Stades de développement}
+La figure \ref{fig:Rege1Disp_-1} présente la densité de régénération par essences\footnote{Regroupements d'essences à voir en annexe \ref{Regroupement}} et par classes de semis.
+\begin{figure}[h]
+
+{\centering \includegraphics[width=\maxwidth]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/out/192-Laissey/carnet/figures/Cycle1/DispositifRege1Disp_-1-1} 
+
+}
+
+\caption[Régénération par stade de développement]{Régénération par stade de développement.\\\footnotesize{Recouvrement = hauteur semis < 50 cm\\ Classe 1 = hauteur semis > 50cm et < 1, 50 m\\ Classe 2 = hauteur semis > 1, 50 m et diamètre < 2, 5 cm\\ Classe 3 = 2, 5 cm < diamètre < 7, 5 cm}}\label{fig:Rege1Disp_-1}
+\end{figure}
+
+
+
+\subsection{Abroutissement}
+
+L'histogramme de la figure \ref{fig:AbroutissementDisp_-1} représente le taux d'abroutissement des semis de hauteur inférieure à 1, 50 m. Ne sont représentées ici que les 2 classes de semis susceptibles d'être abrouties par le gibier du fait de leur faible hauteur.\begin{figure}[H]
+
+{\centering \includegraphics[width=\maxwidth]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/out/192-Laissey/carnet/figures/Cycle1/DispositifAbroutissementDisp_-1-1} 
+
+}
+
+\caption[Abroutissement]{Abroutissement.}\label{fig:AbroutissementDisp_-1}
+\end{figure}
+
+
+
+}{Pas de données renseignées}
+\chapter{Dendromicrohabitats}
+
+                
+
+
+
+
+\EditIf{1}{1}{
+Les dendromicrohabitats (DMH) constituent une grande part de la complexité de l'écosystème forestier. Ils offrent des refuges, des lieux de reproduction, d'hibernation et de nutrition pour de nombreuses espèces. A ce jour, le PSDRF permet de relever ces DMH selon 2 principales codifications.}{}
+
+
+
+\section{A l'échelle du dispositif}
+\EditIf{TRUE}{TRUE}{
+
+La figure \ref{fig:CodesEcoDisp_-1} présente la densité des DMH les plus représentés (leur densité représente au moins 1\% de la densité totale de DMH).
+
+
+
+\begin{figure}[h]
+
+{\centering \includegraphics[width=\maxwidth]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/out/192-Laissey/carnet/figures/Cycle1/DispositifCodesEcoDisp_-1-1} 
+
+}
+
+\caption[Densité à l'hectare des dendromicrohabitats les plus représentés]{Densité à l'hectare des dendromicrohabitats les plus représentés}\label{fig:CodesEcoDisp_-1}
+\end{figure}
+
+
+
+
+\FloatBarrier
+
+Les DMH moins représentés peuvent être visualisés à la figure \ref{fig:CodesEcoRareDisp_-1}.\begin{figure}[h]
+
+{\centering \includegraphics[width=\maxwidth]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/out/192-Laissey/carnet/figures/Cycle1/DispositifCodesEcoRareDisp_-1-1} 
+
+}
+
+\caption[Densité à l'hectare des dendromicrohabitats les plus rares]{Densité à l'hectare des dendromicrohabitats les plus rares}\label{fig:CodesEcoRareDisp_-1}
+\end{figure}
+
+
+\FloatBarrier
+
+Dans la figure \ref{fig:CodesEco3Disp_-1}, l'histogramme du haut présente la densité à l'hectare des principaux  DMH relevés par catégorie de diamètre. L'histogramme du bas indique le nombre moyen de DMH par arbre porteur de DMH et par catégorie de diamètre.\begin{figure}[h]
+
+{\centering \includegraphics[width=\maxwidth]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/out/192-Laissey/carnet/figures/Cycle1/DispositifCodesEco3Disp_-1-1} 
+
+}
+
+\caption{Microhabitats par catégories de diamètre.\\ \vspace{0.2cm}\footnotesize{PER (Perches) = diamètre compris entre 7, 5 cm et 17, 5 cm\\PB (Petits Bois) = diamètre compris entre 17, 5 cm et 27, 5 cm\\BM (Bois Moyens) = diamètre compris entre 27, 5 cm et 47, 5 cm\\GB (Gros Bois) = diamètre compris entre 47, 5 cm et 67, 5 cm\\TGB (Très Gros Bois) = diamètre supérieur à 67, 5 cm.}}\label{fig:CodesEco3Disp_-1}
+\end{figure}
+
+
+
+\EditIf{Eval_PSDRFMA}{TRUE}{
+\subsection{Lianes}
+La figure \ref{fig:Presence_lianesDisp_-1} représente la répartition par essence de la densité d'arbres porteurs de lianes (atteignant le houppier) par classe de diamètre. 
+
+}{}
+}{Pas de données renseignées}
+
+
+
+
+
+\begin{appendices}
+\addtocontents{toc}{\protect\setcounter{tocdepth}{0}}
+% % \clearpage\thispagestyle{empty}
+% \appendix
+% \appendixpage
+% \addappheadtotoc
+
+\chapter{Adéquation échantillon/protocole}\label{AnnexeEchantillon}
+La figure \ref{fig:DiamDist} permet de vérifier la cohérence du jeu de données avec les règles métiers précisées dans le protocole \underline{au cours du dernier inventaire} (inventaire 1). Elle permet notamment de détecter les arbres limites \footnote{Les arbres limites sont les individus relevés en dehors de  la zone d'échantillonnage. Ils sont soit relevés par erreur, soit relevés dans la perspective des campagnes d'échantillonnage à venir. Ils ne sont néanmoins jamais pris en compte dans les calculs.}.
+\begin{figure}[h]
+
+{\centering \includegraphics[width=\maxwidth]{C:/Users/ecateau/Desktop/BDDFORET/PermPSDRF2/out/192-Laissey/carnet/figures/Cycle1/DispositifDiamDist-1} 
+
+}
+
+\caption[Vérification de l'échantillon]{Vérification de l'échantillon.}\label{fig:DiamDist}
+\end{figure}
+
+
+\FloatBarrier
+
+\chapter{Tarifs de cubage retenus par l'opérateur}\label{AnnexeTarifs}
+Le tableau \ref{Tarifs} liste les tarifs de cubage par essence retenus par le gestionnaire.
+% latex table generated in R 3.6.0 by xtable 1.8-4 package
+% Thu Apr 02 11:35:07 2020
+\begin{table}[ht]
+\centering
+\begingroup\footnotesize
+\begin{tabular}{l|c|c}
+  \hline
+Nom & Type de tarif & Numéro \\ 
+  \hline
+Merisier & \multirow{39}{*}{\parbox{1.5cm}{\centering  SchR}} & \multirow{39}{*}{\parbox{1.5cm}{\centering  11}} \\ 
+  Alisier blanc &  &  \\ 
+  Alisier torminal &  &  \\ 
+  Aubépine sp. &  &  \\ 
+  Camerisier à balais &  &  \\ 
+  Cèdre Atlas &  &  \\ 
+  Cerisier aigre &  &  \\ 
+  Charme &  &  \\ 
+  Chêne sessile &  &  \\ 
+  Chêne pubescent &  &  \\ 
+  Cornouiller mâle &  &  \\ 
+  Cornouiller sanguin &  &  \\ 
+  Eglantier commun &  &  \\ 
+  Epicea commun &  &  \\ 
+  Erable champêtre &  &  \\ 
+  Erable à feuilles obier &  &  \\ 
+  Erable plane &  &  \\ 
+  Erable sycomore &  &  \\ 
+  Feuillus divers &  &  \\ 
+  Frêne commun &  &  \\ 
+  Groseiller &  &  \\ 
+  Hêtre &  &  \\ 
+  Houx &  &  \\ 
+  If commun &  &  \\ 
+  Espèce indéterminée &  &  \\ 
+  Lierre &  &  \\ 
+  Noisetier &  &  \\ 
+  Noyer commun &  &  \\ 
+  Orme champêtre &  &  \\ 
+  Orme de montagne (blanc) &  &  \\ 
+  Poirier sauvage &  &  \\ 
+  Prunellier &  &  \\ 
+  Robinier faux acacia &  &  \\ 
+  Sapin pectiné &  &  \\ 
+  Saule blanc &  &  \\ 
+  Sureau sp. &  &  \\ 
+  Tilleul gde feuille &  &  \\ 
+  Tilleul petite feuille &  &  \\ 
+  Troëne &  &  \\ 
+   \hline
+\end{tabular}
+\endgroup
+\caption{Tarifs de cubage retenus par le gestionnaire.} 
+\label{Tarifs}
+\end{table}
+
+
+\chapter{Regroupements d'essence}\label{Regroupement}
+Le tableau \ref{EssReg} liste les regroupements d'essence.
+% latex table generated in R 3.6.0 by xtable 1.8-4 package
+% Thu Apr 02 11:35:07 2020
+\begin{table}[ht]
+\centering
+\begingroup\footnotesize
+\begin{tabular}{l|c}
+  \hline
+Nom & Essences regroupées \\ 
+  \hline
+Tilleul gde feuille & \multirow{27}{*}{AF} \\ 
+  Tilleul petite feuille &  \\ 
+  Erable à feuilles obier &  \\ 
+  Merisier &  \\ 
+  Noyer commun &  \\ 
+  Groseiller &  \\ 
+  Orme de montagne (blanc) &  \\ 
+  Poirier sauvage &  \\ 
+  Noisetier &  \\ 
+  Cerisier aigre &  \\ 
+  Alisier blanc &  \\ 
+  Aubépine sp. &  \\ 
+  Orme champêtre &  \\ 
+  Eglantier commun &  \\ 
+  Houx &  \\ 
+  Sureau sp. &  \\ 
+  Lierre &  \\ 
+  Robinier faux acacia &  \\ 
+  Troëne &  \\ 
+  Cornouiller mâle &  \\ 
+  Prunellier &  \\ 
+  Camerisier à balais &  \\ 
+  Alisier torminal &  \\ 
+  Feuillus divers &  \\ 
+  Cornouiller sanguin &  \\ 
+  Saule blanc &  \\ 
+  Espèce indéterminée &  \\ 
+   \hline
+If commun & \multirow{2}{*}{AR} \\ 
+  Cèdre Atlas &  \\ 
+   \hline
+Charme & CHA \\ 
+   \hline
+Chêne sessile & \multirow{2}{*}{CHE} \\ 
+  Chêne pubescent &  \\ 
+   \hline
+Erable plane & \multirow{3}{*}{ERA} \\ 
+  Erable sycomore &  \\ 
+  Erable champêtre &  \\ 
+   \hline
+Frêne commun & FRE \\ 
+   \hline
+Hêtre & HET \\ 
+   \hline
+\end{tabular}
+\endgroup
+\caption{Regroupements d'essence} 
+\label{EssReg}
+\end{table}
+
+\end{appendices}
+
+\end{document}

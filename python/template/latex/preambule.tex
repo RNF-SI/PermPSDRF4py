@@ -1,0 +1,79 @@
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage[french]{babel}
+\usepackage[autolanguage,np]{numprint}
+\usepackage[T1]{fontenc}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage[table,dvipsnames,svgnames]{xcolor}
+\usepackage{colortbl}
+\PassOptionsToPackage{hyphens}{url}\usepackage{hyperref}
+\usepackage{tikz}
+\usepackage{grffile}
+\usepackage{fancyvrb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{pgfsys}
+\usepackage{keyval}
+\usepackage{subfig}
+\usepackage{multicol}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage[justification=centering]{caption}
+\usepackage{rotating}
+\usepackage{multirow}
+\usepackage[section]{placeins}
+\usepackage{helvet}
+\usepackage{xifthen}
+\usepackage[toc,page]{appendix}
+\usepackage{enumitem}
+\usepackage{float}
+\renewcommand{\familydefault}{\sfdefault}
+
+\voffset -2cm
+\hoffset 0cm
+\oddsidemargin 0cm
+\evensidemargin -0.5cm
+\textwidth 17cm
+\topmargin 1cm
+\textheight 26cm
+\parindent 0cm
+\columnsep 0.7cm
+
+\newcolumntype{P}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{M}[1]{>{\centering\arraybackslash}m{#1}}
+
+\def\appendixtocname{Annexes}
+\def\appendixpagename{Annexes}
+\def\appendixname{Annexe}
+
+\makeatletter
+\@addtoreset{chapter}{part}
+\makeatother
+
+\makeatletter
+\setlength{\@fptop}{5pt}
+\makeatother
+
+\setlength{\textfloatsep}{0.2cm plus 0.1cm minus 0.1cm}
+\setlength{\floatsep}{0.2cm plus 0.1cm minus 0.1cm}
+\setlength{\intextsep}{0.2cm plus 0.1cm minus 0.1cm}
+
+\setcounter{tocdepth}{3}
+\setcounter{secnumdepth}{3}
+
+\addto\captionsfrench{\def\tablename{Tableau}}
+\addto\captionsfrench{\def\figurename{Figure}}
+\definecolor{grey}{rgb}{0.9,0.9,0.9}
+
+% --- Pagination / "blancs" : ne pas étirer verticalement les pages
+\raggedbottom
+
+% --- Placement des flottants (tables/figures) : éviter les flottants isolés en bas
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\bottomfraction}{0.95}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{5}
+\setcounter{bottomnumber}{5}
+\setcounter{totalnumber}{10}

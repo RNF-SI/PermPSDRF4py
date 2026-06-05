@@ -1,0 +1,69 @@
+######## CHARGEMENT INITIAUX ET CALCUL ########
+# 0) Racine du dépôt
+cd "K:\EUGENIE\PSDRF\BDDFORET\PermPSDRF4py"
+
+# 1) Dépendances (une fois)
+py -3 -m pip install -r python/requirements.txt
+
+# 2) Campagne = dossier de travail (--rep)
+#$CYCLE = 2
+$DISPS = 40
+$REP = "K:\EUGENIE\PSDRF\BDDFORET\PermPSDRF4py\out\40-Frankenthal-Missheimle"
+
+# Regroupements placettes : Strate, Habitat, Groupe, Groupe1, Groupe2, Gestion
+$GROUPS = @("Strate")
+
+# 3) Import Excel → pickle (crée Campagne{annee} si --cycle au lieu de --rep)
+# py -3 python/script/run_load.py --project . --disp $DISPS --cycle $CYCLE
+py -3 python/script/run_load.py --project . --rep $REP --disp $DISPS
+
+# 4) Calculs
+py -3 python/script/run_calculs.py --rep $REP --disp $DISPS
+
+# 5) Liste des 97 tables TabPla (référence R)
+$tables = Get-Content "data/reference_r/tabpla_names_r.txt"
+
+# 6) Agrégation placette
+py -3 python/script/run_agreg_arbres.py --rep $REP --disp $DISPS --tables @tables
+
+# 7) Agrégation dispositif
+py -3 python/script/run_agreg_placettes.py --rep $REP --disp $DISPS --groups $GROUPS
+
+######## CARNET ########
+Set-Location "K:\EUGENIE\PSDRF\BDDFORET\PermPSDRF4py"
+
+# .tex
+py -3 python/template/carnet/run_edit_carnet.py --project . --disp $DISPS --out-dir $REP --groups $GROUPS
+
+# .tex + PDF
+py -3 python/template/carnet/run_edit_carnet.py --project . --disp $DISPS --out-dir $REP --pdf
+py -3 python/template/carnet/run_edit_carnet.py --project . --disp $DISPS --out-dir $REP --groups $GROUPS --pdf
+
+# Avec IFN
+py -3 python/template/carnet/run_edit_carnet.py --project . --disp $DISPS --out-dir $REP --groups $GROUPS --ign --pdf
+
+# Sans conservation
+py -3 python/template/carnet/run_edit_carnet.py --project . --disp $DISPS --out-dir $REP --groups $GROUPS --no-conservation --pdf
+
+######## PLAN DES ARBRES ########
+python python/template/plans_arbres/run_edit_plans_arbres.py --rep $REP --disp $DISPS
+
+
+######## Excel RESULTS ########
+#Sans regroupement
+python python/script/run_tables2xls.py --rep $REP --disp $DISPS
+
+# Strate seule (placettes + dispositif + dispositif/strate)
+python python/script/run_tables2xls.py --rep $REP --disp $DISPS --include-groups Strate
+
+# Plusieurs regroupements
+python python/script/run_tables2xls.py --rep $REP --disp $DISPS --include-groups Strate Habitat Groupe
+
+# Tous les regroupements présents dans les pickles (ex. DispStrate, DispHabitat…)
+python python/script/run_tables2xls.py --rep $REP --disp $DISPS --include-groups all
+
+######## Export en .rdata ########
+# Les 4 archives
+python python/script/run_pkl2rdata.py --rep $REP
+# Ou une partie seulement
+python python/script/run_pkl2rdata.py --rep $REP --which donnees_brutes tables_brutes elab_plac elab

@@ -1,0 +1,398 @@
+\documentclass[a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{colortbl,xcolor}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usepackage{fancyvrb}
+\usepackage{rotating}
+\usepackage{multido}
+\usepackage{booktabs}
+\usepackage{placeins}
+\usepackage{graphicx}
+\usepackage{helvet}
+\usepackage[left=0.5cm,right=0.5cm,top=0.5cm,bottom=0.5cm]{geometry}
+
+% \voffset -3.5cm
+% \hoffset -2cm
+% \oddsidemargin 0.5cm
+% \evensidemargin 0cm
+% \textwidth 19cm
+% \topmargin 0cm
+% \textheight 27.5cm
+% \parindent 0cm
+% \columnsep 0.7cm
+
+\begin{document}
+\DefineVerbatimEnvironment{Sinput}{Verbatim}{formatcom = {\color[rgb]{0, 0, 0.56}}}
+
+
+\newcolumntype{P}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{M}[1]{>{\centering\arraybackslash}m{#1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash }b{#1}}
+
+\begin{center}
+<<OptionsGenerales, include=FALSE>>=
+opts_knit$set(root.dir = '..') # evaluate fig.cap after the chunk
+@
+
+<<Preparation, echo=F, warning=FALSE, message=F>>=
+library(xtable)
+library(tcltk)
+library(stringr)
+library(dplyr)
+# ------------------------------------------- Paramètres
+# ech = 1 # permet de changer l'échelle du tableau de données
+NbLignes = 42 # nombres de lignes du tableau par page
+# ------------------------ Choix de la réserve et import ----------
+# -------Extraction ------
+df_Trad <- data.frame(UTF8=c("#","{","}","$","_","&","\u0153","œ","oe",
+                             "æ","«","»","“","”","n°","N°",
+                             "%","‰","€",
+                             "^","~","\u2026"),
+                      LaTeX=c("\\#","\\{","\\}","\\$","\\_","\\&","\\oe ","\\oe ","\\oe ",
+                              "\\ae ","\\og ","\\fg{}","``","''","\\no ","\\No ",
+                              "\\%","\\textperthousand","\\texteuro",
+                              "\\textasciicircum","\\textasciitilde","\\ldots"),
+                      nchar_suppl=c(2,2,2,2,2,2,4,4,3,
+                                    4,4,5,2,2,3,3,
+                                    2,16,9,
+                                    16,15,6),
+                      stringsAsFactors=F)
+# ----- Fonction conversion caractères UTF8 en LaTeX :
+utf8_To_LateX <- function(vector,df_Trad) {
+  for (i in 1:dim(df_Trad)[1]) {
+    vector <- gsub(df_Trad$UTF8[i],df_Trad$LaTeX[i],
+                   vector,fixed=T)
+  }
+  return(vector)
+}
+
+# ----- Fonction compte des caractères de conversion UTF8 en LaTeX :
+utf8_To_LateXnchar <- function(vector,vector_base,df_Trad) {
+  for (i in 1:dim(df_Trad)[1]) {
+    vector <- ifelse(grepl(df_Trad$LaTeX[i],vector_base,fixed=T),
+                     df_Trad$nchar_suppl[i],vector)
+  }
+  return(vector)
+}
+
+Nom <- Dispositifs$Nom[which(Dispositifs$NumDisp==disp_num)]
+# DernierCycle <- max(Placettes$Cycle[Placettes$NumDisp==disp_num], na.rm=T)
+t1 <- filter(Transect,
+             NumDisp == disp_num) %>% # & Cycle==DernierCycle
+  group_by(NumPlac) %>% 
+  mutate(CycleMax=max(Cycle,na.rm=T)) %>% 
+  ungroup() %>% 
+  filter(Cycle==CycleMax) %>% 
+  select(NumPlac, Id, Cycle, Essence, Transect, Dist, Diam, Angle,
+    Contact, Chablis,
+    StadeD, StadeE,
+    Observation)
+# %>%
+  # dplyr::mutate(Observation=gsub("œ","oe",Observation),
+  #        Observation=gsub("&","et",Observation),
+  #        Observation=gsub("%","pour cent",Observation),
+  #
+  #
+  #               # Observation=gsub("-", "--", Observation, fixed=T),
+  #               # Observation=gsub("—", "---", Observation, fixed=T),
+  #               Observation=gsub("#", "\\#", Observation, fixed=T),
+  #               Observation=gsub("{", "\\{", Observation, fixed=T),
+  #               Observation=gsub("}", "\\}", Observation, fixed=T),
+  #               Observation=gsub("$", "\\$", Observation, fixed=T),
+  #               Observation=gsub("_", "\\_", Observation, fixed=T),
+  #               Observation=gsub("&", "\\&", Observation, fixed=T),
+  #               Observation=gsub("\u0153","\\oe ",Observation),
+  #               Observation=gsub("œ", "\\oe ", Observation, fixed=T),
+  #        Observation=gsub("oe", "\\oe ", Observation, fixed=T),
+  #               Observation=gsub("æ", "\\ae ", Observation, fixed=T),
+  #               Observation=gsub("«", "\\og ", Observation, fixed=T),
+  #               Observation=gsub("»", "\\fg{}", Observation, fixed=T),
+  #               Observation=gsub("“", "``", Observation, fixed=T),
+  #               Observation=gsub("”", "''", Observation, fixed=T),
+  #               Observation=gsub("n°", "\\no ", Observation, fixed=T),
+  #               Observation=gsub("N°", "\\No ", Observation, fixed=T),
+  #               Observation=gsub("%", "\\%", Observation, fixed=T),
+  #               Observation=gsub("‰", "\\textperthousand", Observation, fixed=T),
+  #               Observation=gsub("€", "\\texteuro", Observation, fixed=T),
+  #               Observation=gsub("^", "\\textasciicircum", Observation, fixed=T),
+  #               Observation=gsub("~", "\\textasciitilde", Observation, fixed=T),
+  #               Observation=tolower(Observation),
+         # Azimut=round(as.numeric(Azimut),1),
+         # Haut=ifelse(Haut==0,NA,Haut),
+         # NumArbre=as.numeric(NumArbre),
+
+
+         # Observation=str_replace(Observation,"œ","k")) %>%
+
+         # Dist=NA)
+         # Observation=gsub("?","\\?",Observation)) %>% # Observation=gsub(",",".",Observation)
+
+# Détection s'il existe des NumPlac avec des caractères :
+# t <- Placettes[Placettes$NumDisp==disp_num,]
+t <- filter(Placettes,
+             NumDisp==disp_num) %>% # & Cycle==DernierCycle
+  group_by(NumPlac) %>% 
+  mutate(CycleMax=max(Cycle,na.rm=T)) %>% 
+  ungroup() %>% 
+  filter(Cycle==CycleMax)
+pos <- c()
+for (i in 1:length(t$NumPlac)) {
+  if (is.element(TRUE,str_detect(t$NumPlac[i],c(letters,LETTERS)))) {
+    pos <- c(pos, i)
+  }
+}
+
+if (length(pos) == 0) { # pas de caractères, alors on peut trier par ordre numérique
+  t <- mutate(t,
+             NumPlac=as.numeric(t$NumPlac))
+  t1 <- mutate(t1,
+             NumPlac=as.numeric(t1$NumPlac))
+}
+# Rangement
+t1 <- arrange(t1,
+              NumPlac, Id, Cycle, Essence)
+
+# Renumérotation et renomination :
+# t1 <- rename(t1, Transect=Id) %>%
+t1 <- group_by(t1, NumPlac) %>%
+  # mutate(Id=1:length(Transect)) %>%
+  ungroup() %>%
+  select(NumPlac, Id, Cycle, Essence, Transect, Dist,
+         Diam, Angle,
+    Contact, Chablis,
+    StadeD, StadeE,
+    Observation)
+
+
+# t1Bis <- filter(t1,
+#                 Cycle == DernierCycle) %>%
+#   mutate(Cycle=Cycle+1)
+t1Bis <- mutate(t1,
+                Cycle=Cycle+1)
+t1Bis[,!names(t1Bis) %in% c("NumPlac","Id","Cycle","Essence","Transect","Dist")] <- NA
+t1 <- rbind(t1,t1Bis) %>%
+  arrange(NumPlac,Id,Transect,Dist,Cycle)
+# pos <- which(!names(t1) %in% c("NumPlac","Id","Cycle",
+#                                "Essence","Dist","Observation")) # ,"Transect"
+# names(t1)[pos] <- paste0("\\rotatebox{90}{",
+#                          names(t1)[pos],
+#                          "}")
+# ListPlac <- sort(unique(Placettes$NumPlac[Placettes$NumDisp==disp_num]))
+ListPlac <- sort(unique(t$NumPlac))
+
+@
+
+\renewcommand{\arraystretch}{1.3}  % changement : Hauteur des lignes passe de 1.4 à 1.3
+\setlength{\tabcolsep}{1pt} % Espace entre trait et texte d'une colonne
+
+
+<<Impression, echo=F, results='asis', fig.pos="H", comment=F, error=F, size='scriptsize', cache=F, out.width="\\textwidth">>=
+df <- mutate(t1,
+             NumPlac=NULL)
+# %>%
+#   rename_("Num (chablis)"="NumArbre")
+df[,] <- NA
+# ListPlac <- 301
+# ListPlac <- 303
+  Pair = 1
+for (plac in ListPlac) {  # 131 74
+  # -------------- Extraction placette
+  tab <- filter(t1,
+                NumPlac==plac) %>%
+    mutate(NumPlac=NULL,
+    # NoteEcolo=ifelse(nchar(NoteEcolo) > 14,
+    #                paste0(str_sub(NoteEcolo,1,14)," ",
+    #                       str_sub(NoteEcolo,15,-1)),
+    #                NoteEcolo),
+    # NoteEcolo=str_trim(NoteEcolo, "both"),
+    Observation=str_trim(Observation, "both"))
+  DernierCycle <- t$Cycle[t$NumPlac==plac]
+   nb_temp <- dim(tab)[1]
+  if (nb_temp == 0) {
+    tab <- df[1:20,]
+    # tab <- df[1:NbLignes,]
+  } else {
+  tab <- rbind(tab, df[1:10,]) # rajout d'une vingtaine de lignes supplémentaire
+  }
+  # tab <- tab[45,]
+  # tab$Observation <- "TX"
+  # gsub(" ","",tab$Observation, fixed=T)
+  # str_trim(tab$Observation, "right")
+  # tab$NumPlac <- NULL
+  # names(tab)[names(tab) %in% "NumArbre"] <- "Num"
+  nb <- dim(tab)[1]
+  # tab <- rbind(tab,df) # ---- Insertion de lignes vides
+  # nbtot <- dim(tab)[1]
+  # OverChar <- unique(which(nchar(tab$NoteEcolo) > 14 | nchar(tab$Observation) > 14))
+  OverChar <- which(nchar(tab$Observation) > 14)
+  nb <- nb + length(OverChar)
+  NbSheet <- ceiling(nb/NbLignes)
+  # -------------- Remplissage entête
+  Count = 0
+  NbTableaux = ifelse(nb > 20,
+                      1, 2.3)
+  # Pair = ifelse(nb > 17,
+  #               1, Pair)
+
+  # for (j in 1:ceiling(nb/NbLignes)) {
+  for (j in 1:NbSheet) {
+    NomPlac <- paste0("Placette : ",plac," (",j,"/",NbSheet,")")
+    temp <- tab[(Count+1):(Count+NbLignes/NbTableaux),]
+    
+    # ----- Gestion des lignes si trop de texte ----- #
+    # temp <- mutate(temp,
+    #                OverChar=ifelse(nchar(NoteEcolo) > 15 | nchar(Observation) > 15, # Repère les chaines de caractère trop longues
+    #                                2,1),
+    #                OverChar=ifelse(OverChar == 1,
+    #                                OverChar,
+    #                                ifelse(nchar(NoteEcolo) > nchar(Observation),
+    #                                       NoteEcolo, Observation)),
+    #                OverChar=ifelse(OverChar == 1,
+    #                                OverChar,
+    #                                ceiling(nchar(OverChar) / 15)), # * 3/4   * 9/10
+    #                Count=cumsum(OverChar)) %>%
+      temp <- mutate(temp,
+                     Observation=ifelse(is.na(Observation),
+                                        "",Observation),
+                   OverChar=ifelse(nchar(Observation) > 15, # Repère les chaines de caractère trop longues
+                                   ceiling(nchar(Observation) / 15)*(1-0.1),
+                                   1), # * 3/4   * 9/10
+                   OverChar=ifelse(is.na(OverChar),1,OverChar),
+                   Count=cumsum(OverChar)) %>%
+      filter(Count <= NbLignes/NbTableaux) %>%
+      mutate(OverChar=NULL,
+             Count=NULL)
+    NbLignes2 <- dim(temp)[1]
+    NbLignes2 <- ifelse(NbLignes2 > 0, NbLignes2, 20)
+    # # Ancienne méthode
+    # OverChar2 <- unique(which(nchar(temp$NoteEcolo) > 14 | nchar(temp$Observation) > 14))
+    # NbLignes2 <- NbLignes - length(OverChar2) - 1
+    # # Fin ancienne méthode
+
+    temp2 <- tab[(Count+1):(Count+NbLignes2),] %>%
+      mutate(Observation=ifelse(nchar(Observation) > 15, # Repère les chaines de caractère trop longues
+                                   paste0(str_sub(Observation,1,15)," ",str_sub(Observation,16,-1)),
+                                   Observation),
+             Observation=utf8_To_LateX(Observation,df_Trad),
+                Observation=tolower(Observation))
+    pos <- which(is.na(temp2$Cycle))
+    temp2$Cycle[pos] <- DernierCycle+1
+    rws <- seq(1, NbLignes2-1, by = 2)
+    col <- rep("\\rowcolor[gray]{0.95}", length(rws))
+    Count <- Count + dim(temp2)[1]
+
+    #     # if (dim(tab)[1] >= NbLignes) {
+    #     # ----- Gestion des lignes si trop de texte ----- #
+    #     MaxChar <- max(c(max(nchar(tab$NoteEcolo), na.rm=T),
+    #                      max(nchar(tab$Observation),na.rm=T)),
+    #                    na.rm=T)
+    #     if (MaxChar > 11) {
+    #       NbLignes2 <- NbLignes - length(unique(which(nchar(tab$NoteEcolo) > 15 |
+    #                                                     nchar(tab$Observation) > 15)))
+    #       rws <- seq(1, NbLignes2-1, by = 2)
+    #       col <- rep("\\rowcolor[gray]{0.95}", length(rws))
+    #     } else {
+    #       NbLignes2 <- NbLignes
+    #       rws <- seq(1, NbLignes-1, by = 2)
+    #       col <- rep("\\rowcolor[gray]{0.95}", length(rws))
+    #     }  #Modif à apporter : si code ecolo trop important, sauter une ligne...
+    # # ----- Autre ----- #
+    #     temp <- tab[1:NbLignes2,]
+    #     tab <- tab[(NbLignes2+1):(nb-Count),]
+    #     Count <- Count+NbLignes2
+    #     } else {
+    #       temp <- rbind(tab,df[1:(NbLignes-dim(tab)[1]),])
+    #       NbLignes2 <- NbLignes
+    #       rws <- seq(1, NbLignes-1, by = 2)
+    #       col <- rep("\\rowcolor[gray]{0.95}", length(rws))
+    #     }
+    #     #     if (nb < NbLignes*j) temp[nb-(j-1)*NbLignes+1,1] <- dernierNum[i]+1 # Ecriture du numéro du nouvel arbre
+    #     if (j > 1)  NomPlac <- paste0(NomPlac,
+    #                                   " (suite ",
+    #                                   j-1,"/",ceiling(nb/NbLignes)-1,
+    #                                   ")")
+
+    # ------------------------------------------- Préparation de l'entête
+    titre <- data.frame(info1 = c(Nom,NomPlac),
+                        milieu = c("PSDRF : Fiche de Remesure transect bois mort",
+                                   paste0("Cycle ",DernierCycle+1)),
+                        text2 = c("              Date :","Opérateurs :"),
+                        stringsAsFactors=F)
+
+    # -------------- Impression entête
+    if (NbTableaux == 1 & Pair!=1) {
+      cat("\\newpage")
+      # Pair = 0
+    }
+    Format1 <-c("M{0cm}","L{4cm}","M{11cm}","L{4cm}")
+    print(xtable(titre,
+                 align= Format1),
+          include.colnames=F,
+          # scalebox= ech,
+          include.rownames=F,
+          floating=F,
+          # latex.environments = "center",
+          table.placement="ht",
+          hline.after=NULL)
+
+
+    # -------------- Impression Données
+    Format2 <- c("|M{0cm}","|M{0.9cm}","|M{1.3cm}","|M{1.3cm}","|M{1.4cm}","|M{1.3cm}",
+                 rep("|M{1.2cm}",2),rep("|M{1.3cm}",4),
+                 "|M{2.7cm}|")
+    # Format2 <- c(rep("|c",dim(temp)[2]),"|c|")
+    #     tp <- xtable(temp, digits=c(rep(0,4),1,rep(0,3),2,rep(0,7)))
+    #     align(tp) <- "|l|l|l|l|l|l|l|l|l|l|l|l|l|l|l|l"
+    #     print(tp,add.to.row = list(pos = as.list(rws), command = col),
+    #           scalebox= ech, include.rownames=F, floating=F, hline.after=c(-1:NbLignes),
+    #           tabular.environment="tabularx",width="\\textwidth")
+    cat("\\vspace{0.6cm}
+
+    \\FloatBarrier")
+    print(xtable(temp2,
+                 align=Format2,
+                 digits=c(rep(0,5),1,rep(0,7))),
+          add.to.row = list(pos = as.list(rws),
+                            command = col),
+          # scalebox= ech,
+          include.rownames=F,
+          floating=F,
+          # latex.environments = "center",
+          hline.after=c(-1:NbLignes2),
+          sanitize.text.function=function(x){return(x)})
+    # cat("\\vspace{0.5cm}
+    #
+    # \\FloatBarrier")
+    # cat("\\newpage")
+    # cat("\\\\")
+      if (NbTableaux != 1 &
+          !str_sub(Pair, -1, -1) %in% c(0,2,4,6,8)) { # Test si Pair est pair ou non
+      cat("\\vspace{0.7cm}\\\\
+\\rule{\\textwidth}{1pt}
+\\vspace{0.2cm}
+
+    \\FloatBarrier")
+      }
+    # if (NbTableaux == 1) {
+    # cat("\\newpage")
+    # # } else {
+    # }
+    # print(Pair)
+       if (NbTableaux != 1) {
+        Pair = Pair + 1
+       } else {
+      Pair = 3  # Eviter le Pair=1 car empêche la commande newpage => problème si après petit tableau
+    }
+  }
+}
+
+@
+\newpage
+\end{center}
+\end{document}

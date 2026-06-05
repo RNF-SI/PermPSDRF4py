@@ -1,0 +1,34 @@
+# R / RStudio
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+*.Rproj.user
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Sorties pipeline
+out/
+
+# Données d'entrée et références (non versionnées : volumineuses + données réelles)
+data/
+
+# Fichiers temporaires LaTeX
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+
+# Bureautique / OS
+Thumbs.db
+Desktop.ini
+~$*
+
+# Artefacts de calcul ponctuels
+Doublons*.xlsx

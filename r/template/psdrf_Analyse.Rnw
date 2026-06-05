@@ -1,0 +1,3625 @@
+% \Sexpr{set_parent('psdrf_Carnet_V1.Rnw')}
+<<Debut{{x}}, echo = F, warning = F, error = F, comment = F>>= 
+
+ChoixCycle <- {{x}}
+# ChoixCycle <- 1 # debug
+
+opts_chunk$set(fig.path = paste0(repFigures, "Cycle", ChoixCycle, "/"), dev = 'pdf')
+
+# Table NbPlac
+NbPlac <- 
+  NbPlacTot %>% 
+  filter(variable == "NbPlacTot" & Cycle == ChoixCycle) %>%
+  select(Effectif) %>%
+  unlist()
+
+# Test si lianes :
+df <- 
+  Arbres %>% 
+  filter(NumDisp == Choix & Cycle == ChoixCycle) %>%
+  select(EssReg, Cat, Nha, Gha, CodeEcolo) %>% 
+  mutate(Cat = factor(Cat, levels = c("PER", "PB", "BM", "GB", "TGB")))
+pos_Lianes <- grep("EP36", df$CodeEcolo)
+
+liane <- 
+  if (length(pos_Lianes) > 0) TRUE else FALSE
+@
+\part{Bilan au cycle \Sexpr{ChoixCycle}}
+
+<<Selection{{x}}, echo = F, warning = F, error = F, comment = F, message = F>>= 
+# ChoixCycle <- 1 # debug
+Placettes_SUB  <- subset(Placettes, NumDisp == Choix & Cycle == ChoixCycle)
+Arbres_SUB     <- subset(Arbres, NumDisp == Choix & Cycle == ChoixCycle)
+Taillis_SUB    <- subset(Taillis, NumDisp == Choix & Cycle == ChoixCycle)
+Cycles_SUB     <- subset(Cycles, NumDisp == Choix & Cycle == ChoixCycle)
+BMP_SUB        <- subset(BMP, NumDisp == Choix & Cycle == ChoixCycle)
+BMSsup30_SUB   <- subset(BMSsup30, NumDisp == Choix & Cycle == ChoixCycle)
+BMSline_SUB    <- subset(BMSline, NumDisp == Choix & Cycle == ChoixCycle)
+Rege_SUB       <- subset(Reges, NumDisp == Choix & Cycle == ChoixCycle)
+@
+
+\chapter{Bois vivant}
+\section{Moyennes et variations}
+Le tableau \ref{DendroBis-{{x}}} pr\u00E9sente la moyenne des principales caract\u00E9ristiques dendrom\u00E9triques (volume, surface terri\u00E8re et nombre de tiges \u00E0 l'hectare) pour les arbres vivants, accompagn\u00E9es du coefficient de variation\footnote{Le coefficient de variation (CV) est le rapport de l'\u00E9cart-type \u00E0 la moyenne. Plus la valeur du coefficient de variation est faible, plus les valeurs sont homog\u00E8nes et plus l'estimation est meilleure} et de la pr\u00E9cision\footnote{L'erreur relative, exprim\u00E9e en pourcentage, est li\u00E9e \u00E0 l'effort d'\u00E9chantillonnage. Plus il y a de placettes \u00E9chantillonn\u00E9es, plus la pr\u00E9cision est meilleure. La pr\u00E9cision souhait\u00E9e est, dans le cas de ce protocole, situ\u00E9e aux alentours de 10\% sur le volume vivant.} associ\u00E9e.
+% \textcolor{red}{(A REFORMULER)}  \\
+On distingue ici, selon leur origine v\u00E9g\u00E9tative, les arbres de franc-pied du taillis. Ainsi :
+\begin{itemize}
+\item les perches de franc-pied d\u00E9signent les arbres de franc-pied de diam\u00E8tre inf\u00E9rieur \u00E0 17, 5 cm
+\item les pr\u00E9comptables de franc-pied d\u00E9signent les arbres de franc-pied de diam\u00E8tre sup\u00E9rieur \u00E0 17, 5 cm
+\item le taillis d\u00E9signe les arbres de toutes dimensions appartenant \u00E0 une c\u00E9p\u00E9e de plusieurs tiges.
+\end{itemize}
+La ligne "total" inclut \u00E0 la fois les arbres de franc-pied et le taillis.
+<<DendroBis{{x}}, echo = F, results = 'asis', fig.pos = "h", comment = F>>= 
+if (ChoixCycle == 1) {
+  # ----- 1 seul cycle :
+  # --- Pr\u00E9paration tables
+  # Perches
+t <- filter(psdrfDispFpied_Cat, 
+                NumDisp == Choix & Cycle == ChoixCycle & Cat == "PER") %>%
+  mutate(Cat = "\\parbox{2cm}{\\centering Perches de franc-pied}") %>%
+  select(NumDisp, Cycle, Disp, Cat, Nha, Gha, Vha, CV_Nha, CV_Gha, CV_Vha, Er_Nha, Er_Gha, Er_Vha, NbrePlacettes)
+# Pr\u00E9comptables
+temp <- psdrfDispDen_ %>%
+  filter(NumDisp == Choix & Cycle == ChoixCycle) %>%
+  mutate(Cat = "\\parbox{2cm}{\\centering Pr\u00E9comptables de franc-pied}") %>%
+  select(NumDisp, Cycle, Disp, Cat, Nha, Gha, Vha, CV_Nha, CV_Gha, CV_Vha, Er_Nha, Er_Gha, Er_Vha, NbrePlacettes)
+# Taillis
+if (dim(Taillis[Taillis$NumDisp == Choix & Taillis$Cycle == ChoixCycle, ])[1] > 0) {
+temp1 <- psdrfDispTaillis_ %>%
+  mutate(Cat = "Taillis") %>%
+  filter(NumDisp == Choix & Cycle == ChoixCycle) %>%
+  select(NumDisp, Cycle, Disp, Cat, Nha, Gha, Vha, CV_Nha, CV_Gha, CV_Vha, Er_Nha, Er_Gha, Er_Vha, NbrePlacettes)
+} else {
+  temp1 <- data.frame()
+}
+# Total
+temp2 <- psdrfDispTot_ %>%
+  mutate(Cat = "Total") %>%
+  filter(NumDisp == Choix & Cycle == ChoixCycle) %>%
+  select(NumDisp, Cycle, Disp, Cat, Nha, Gha, Vha, CV_Nha, CV_Gha, CV_Vha, Er_Nha, Er_Gha, Er_Vha, NbrePlacettes)
+
+# --- Synth\u00E8se
+t2 <- rbind(t, temp, temp1, temp2) %>%
+  filter(!is.na(Disp)) %>%
+  melt(id = c("NumDisp", "Cycle", "Disp", "Cat", "NbrePlacettes")) %>%
+  mutate(value = round(value, 1)) %>%
+  dcast(NumDisp + Cycle + Disp + Cat + NbrePlacettes ~ variable) %>%
+  mutate(IC_Nha = paste0("[", round(Nha-Er_Nha*Nha/100, 1), "-", round(Nha+Er_Nha*Nha/100, 1), "]"), 
+         IC_Gha = paste0("[", round(Gha-Er_Gha*Gha/100, 1), "-", round(Gha+Er_Gha*Gha/100, 1), "]"), 
+         IC_Vha = paste0("[", round(Vha-Er_Vha*Vha/100, 1), "-", round(Vha+Er_Vha*Vha/100, 1), "]")) %>%
+  melt(id = c("NumDisp", "Cycle", "Disp", "Cat", "NbrePlacettes")) %>%
+  mutate(stat = variable, 
+         variable = str_replace(variable, "CV_", ""), 
+         variable = str_replace(variable, "Er_", ""), 
+         variable = str_replace(variable, "IC_", ""), 
+         stat = str_replace(stat, "_Nha", ""), 
+         stat = str_replace(stat, "_Gha", ""), 
+         stat = str_replace(stat, "_Vha", ""), 
+         stat = str_replace(stat, "Nha", "Moy"), 
+         stat = str_replace(stat, "Gha", "Moy"), 
+         stat = str_replace(stat, "Vha", "Moy"), 
+         stat = factor(stat, levels = c("Moy", "CV", "Er", "IC"))) %>%
+  arrange(Cycle, Cat, variable, stat) %>%
+  dcast(NumDisp + Cycle + Disp + Cat + NbrePlacettes + stat ~ variable)
+t3 <- select(t2, Cycle, Cat, stat, Nha, Gha, Vha, NbrePlacettes) %>%
+  mutate(stat = str_replace(stat, "Moy", "Moyenne"), # Mise en forme du tableau
+         stat = str_replace(stat, "CV", "Coefficient de variation"), 
+         stat = str_replace(stat, "Er", "Erreur relative (\\\\%)"), 
+         stat = str_replace(stat, "IC", "Intervalle de confiance"))
+
+# Rep\u00E8re tableau :
+Rep = 3
+
+# ---------- Tableaux
+ t4 <- MultiRow2(t3, c(1, 2, dim(t3)[2])) %>%
+    rename_("N" = "Nha", 
+         "G" = "Gha", 
+         "V" = "Vha", 
+         "Population" = "Cat", 
+         "Nombre de placettes" = "NbrePlacettes", 
+         " " = "stat")
+#  names(t4)[names(t4) %in% "NbrePlacettes"] <- "Nombre de placettes"
+#  names(t4)[names(t4) %in% "stat"] <- ""
+
+ListPos <- list()
+for (i in 1:(dim(t4)[1]-1)) {
+  ListPos[i] <- i
+}
+print(xtable(t4, 
+             caption = "Principales caract\u00E9ristiques dendrom\u00E9triques pour les arbres vivants\\\\\\footnotesize{N = densit\u00E9 de tiges (/ha)\\\\G = surface terri\u00E8re (m\\up{2}/ha)\\\\V = volume (m\\up{3}/ha)}", 
+             caption.placement = "top", 
+             digits = c(rep(0, 4), rep(1, Rep), 0), 
+             # align = c(rep("P{1.5cm}|", dim(t4)[2]), "P{1.5cm}"), #☺c("l|", "l|", "P{1cm}|", "P{1.5cm}|", "P{1.5cm}"), 
+             align = c("|M{0.5cm}|", "M{1cm}|", "M{1.8cm}|", "M{3.5cm}|", rep("M{1.8cm}|", Rep), "M{1.5cm}"), 
+             label = paste0("DendroBis-", ChoixCycle)), 
+      include.rownames = FALSE, 
+      sanitize.text.function = function(x){return(x)}, 
+      hline.after = c(-1, 0, dim(t4)[1]), 
+      add.to.row = list(
+        pos = ListPos, 
+        command = c(rep(c(rep("\\cline{3-6}", 3), "\\cmidrule[0.8pt]{2-6}"), dim(t4)[1]/4-1), 
+                  #                    rep("\\cline{3-6}", 3), "\\cmidrule[0.8pt]{2-6}", 
+                  #                    rep("\\cline{3-6}", 3), "\\cmidrule[0.8pt]{2-6}", 
+                  rep("\\cline{3-6}", 3))
+      ), 
+      size = "\\footnotesize")
+
+} else {
+  # ----- Plusieurs cycles :
+  # --- Pr\u00E9paration tables
+  # Perches
+  t <- filter(psdrfDispFpied_Cat, 
+                NumDisp == Choix & Cycle == ChoixCycle & Cat == "PER") %>%
+  mutate(Cat = "\\parbox{2cm}{\\centering Perches de franc-pied}") %>%
+  select(NumDisp, Cycle, Disp, Cat, 
+                Nha, Gha, Vha, AcctGper, AcctVper, 
+                CV_Nha, CV_Gha, CV_Vha, CV_AcctGper, CV_AcctVper, 
+                Er_Nha, Er_Gha, Er_Vha, Er_AcctGper, Er_AcctVper, NbrePlacettes)
+  # Pr\u00E9comptables
+temp <- psdrfDispDen_ %>%
+  filter(NumDisp == Choix & Cycle == ChoixCycle) %>%
+  mutate(Cat = "\\parbox{2cm}{\\centering Pr\u00E9comptables de franc-pied}") %>%
+  select(NumDisp, Cycle, Disp, Cat, 
+                Nha, Gha, Vha, AcctGper, AcctVper, 
+                CV_Nha, CV_Gha, CV_Vha, CV_AcctGper, CV_AcctVper, 
+                Er_Nha, Er_Gha, Er_Vha, Er_AcctGper, Er_AcctVper, NbrePlacettes)
+# Taillis
+if (dim(Taillis[Taillis$NumDisp == Choix & Taillis$Cycle == ChoixCycle, ])[1] > 0) {
+temp1 <- psdrfDispTaillis_ %>%
+  mutate(Cat = "Taillis") %>%
+  filter(NumDisp == Choix & Cycle == ChoixCycle) %>%
+  select(NumDisp, Cycle, Disp, Cat, 
+                Nha, Gha, Vha, AcctGper, AcctVper, 
+                CV_Nha, CV_Gha, CV_Vha, CV_AcctGper, CV_AcctVper, 
+                Er_Nha, Er_Gha, Er_Vha, Er_AcctGper, Er_AcctVper, NbrePlacettes)
+} else {
+  temp1 <- data.frame()
+}
+# Total
+temp2 <- psdrfDispTot_ %>%
+  mutate(Cat = "Total") %>%
+  filter(NumDisp == Choix & Cycle == ChoixCycle) %>%
+  select(NumDisp, Cycle, Disp, Cat, 
+                Nha, Gha, Vha, AcctGper, AcctVper, 
+                CV_Nha, CV_Gha, CV_Vha, CV_AcctGper, CV_AcctVper, 
+                Er_Nha, Er_Gha, Er_Vha, Er_AcctGper, Er_AcctVper, NbrePlacettes)
+
+# --- Synth\u00E8se
+t2 <- rbind(t, temp, temp1, temp2) %>%
+  filter(!is.na(Disp)) %>%
+  melt(id = c("NumDisp", "Cycle", "Disp", "Cat", "NbrePlacettes")) %>%
+  mutate(value = round(value, 1)) %>%
+  dcast(NumDisp + Cycle + Disp + Cat + NbrePlacettes ~ variable) %>%
+  mutate(IC_Nha = paste0("[", round(Nha-Er_Nha*Nha/100, 1), "-", round(Nha+Er_Nha*Nha/100, 1), "]"), 
+         IC_Gha = paste0("[", round(Gha-Er_Gha*Gha/100, 1), "-", round(Gha+Er_Gha*Gha/100, 1), "]"), 
+         IC_Vha = paste0("[", round(Vha-Er_Vha*Vha/100, 1), "-", round(Vha+Er_Vha*Vha/100, 1), "]"), 
+         IC_AcctGper = paste0("[", round(AcctGper-Er_AcctGper*AcctGper/100, 1), "-", 
+                            round(AcctGper+Er_AcctGper*AcctGper/100, 1), "]"), 
+         IC_AcctVper = paste0("[", round(AcctVper-Er_AcctVper*AcctVper/100, 1), "-", 
+                            round(AcctVper+Er_AcctVper*AcctVper/100, 1), "]")) %>%
+  melt(id = c("NumDisp", "Cycle", "Disp", "Cat", "NbrePlacettes")) %>%
+  mutate(stat = variable, 
+         variable = str_replace(variable, "CV_", ""), 
+         variable = str_replace(variable, "Er_", ""), 
+         variable = str_replace(variable, "IC_", ""), 
+         stat = str_replace(stat, "_Nha", ""), 
+         stat = str_replace(stat, "_Gha", ""), 
+         stat = str_replace(stat, "_Vha", ""), 
+         stat = str_replace(stat, "_AcctGper", ""), 
+         stat = str_replace(stat, "_AcctVper", ""), 
+         stat = str_replace(stat, "Nha", "Moy"), 
+         stat = str_replace(stat, "Gha", "Moy"), 
+         stat = str_replace(stat, "Vha", "Moy"), 
+         stat = str_replace(stat, "AcctGper", "Moy"), 
+         stat = str_replace(stat, "AcctVper", "Moy"), 
+         stat = factor(stat, levels = c("Moy", "CV", "Er", "IC"))) %>%
+  arrange(Cycle, Cat, variable, stat) %>%
+  dcast(NumDisp + Cycle + Disp + Cat + NbrePlacettes + stat ~ variable)
+t3 <- select(t2, Cycle, Cat, stat, Nha, Gha, Vha, AcctGper, AcctVper, NbrePlacettes) %>%
+  mutate(stat = str_replace(stat, "Moy", "Moyenne"), # Mise en forme du tableau
+         stat = str_replace(stat, "CV", "Coefficient de variation"), 
+         stat = str_replace(stat, "Er", "Erreur relative (\\\\%)"), 
+         stat = str_replace(stat, "IC", "Intervalle de confiance"))
+
+# Rep\u00E8re tableau :
+Rep = 5
+
+# ---------- Tableaux
+t4 <- MultiRow2(t3, c(1, 2, dim(t3)[2])) %>%
+    rename_("N" = "Nha", 
+         "G" = "Gha", 
+         "V" = "Vha", 
+         "Acct G" = "AcctGper", 
+         "Acct V" = "AcctVper", 
+         "Population" = "Cat", 
+         "Nombre de placettes" = "NbrePlacettes", 
+         " " = "stat")
+#  names(t4)[names(t4) %in% "NbrePlacettes"] <- "Nombre de placettes"
+#  names(t4)[names(t4) %in% "stat"] <- ""
+
+ListPos <- list()
+for (i in 1:(dim(t4)[1]-1)) {
+  ListPos[i] <- i
+}
+  print(xtable(t4, 
+             caption = "Principales caract\u00E9ristiques dendrom\u00E9triques pour les arbres vivants\\\\\\footnotesize{N = densit\u00E9 de tiges (/ha)\\\\G = surface terri\u00E8re (m\\up{2}/ha)\\\\V = volume (m\\up{3}/ha)\\\\Acct G = accroissement en surface terri\u00E8re (m\\up{2}/ha/an)\\\\Acct V = accroissement en volume (m\\up{3}/ha/an)}", 
+             caption.placement = "top", 
+             digits = c(rep(0, 4), rep(1, Rep), 0), 
+             # align = c(rep("P{1.5cm}|", dim(t4)[2]), "P{1.5cm}"), #☺c("l|", "l|", "P{1cm}|", "P{1.5cm}|", "P{1.5cm}"), 
+             align = c("|M{0.5cm}|", "M{0.7cm}|", "M{1.8cm}|", "M{2.9cm}|", rep("M{1.3cm}|", 3), rep("M{1.2cm}|", 2), "M{1.2cm}"), 
+             label = paste0("DendroBis-", ChoixCycle)), 
+      include.rownames = FALSE, 
+      sanitize.text.function = function(x){return(x)}, 
+      hline.after = c(-1, 0, dim(t4)[1]), 
+      add.to.row = list(
+        pos = ListPos, 
+        command = c(rep(c(rep("\\cline{3-8}", 3), "\\cmidrule[0.8pt]{2-8}"), dim(t4)[1]/4-1), 
+                  #                    rep("\\cline{3-6}", 3), "\\cmidrule[0.8pt]{2-6}", 
+                  #                    rep("\\cline{3-6}", 3), "\\cmidrule[0.8pt]{2-6}", 
+                  rep("\\cline{3-8}", 3))
+      ), 
+      size = "\\footnotesize")
+}
+@
+
+La figure \ref{fig:GraphDendro{{x}}}\footnote{Ces figures (boites \u00E0 moustache) permettent d'observer la r\u00E9partition des donn\u00E9es, la position de la valeur m\u00E9diane et la dispersion des donn\u00E9es. Le rectangle correspond \u00E0 l'intervalle contenant la moiti\u00E9 des observations. Lorsqu'une observation se trouve au-del\u00E0 des valeurs adjacentes (les "moustaches"), elle peut \u00EAtre consid\u00E9r\u00E9e comme extr\u00EAme.} compl\u00E8te le tableau \ref{DendroBis-{{x}}} en illustrant la variabilit\u00E9 des donn\u00E9es entre les placettes.\\
+<<GraphDendro{{x}}, echo = FALSE, fig.pos = 'h', size = 'footnotesize', include = TRUE, out.width = '.75\\linewidth', fig.height = 2.5, fig.cap = "Variabilit\u00E9 entre les placettes des principales caract\u00E9ristiques dendrom\u00E9triques pour les arbres vivants ", error = F, comment = F, warning = F, message = F>>= 
+# GraphDendro, 
+t <- filter(psdrfPlaTot_, NumDisp == Choix & Cycle == ChoixCycle) %>%
+  select(-NumPlac, -VhaIFN) %>%
+  melt(id = c("NumDisp", "Cycle"))
+tN <-filter(t, variable == "Nha") %>%
+  mutate(variable = "N")
+tG <-filter(t, variable == "Gha") %>%
+  mutate(variable = "G")
+tV <-filter(t, variable == "Vha") %>%
+  mutate(variable = "V")
+
+p1 <- ggplot() +
+  geom_boxplot(tN, mapping = aes(variable, value)) +
+  scale_y_continuous(limits = c(0, max(tN$value, na.rm = T)*1.1), 
+                     expand = c(0, 0), 
+                     name = "(tiges/ha)") +
+  theme_bw() +
+  theme(axis.title.x = element_blank(), 
+        axis.title.y = element_text(size = 11, colour = "navy"), #element_text(hjust = 1, angle = 0)
+        axis.ticks.x = element_blank(), 
+        axis.line.x = element_blank(), 
+        axis.text.x = element_text(size = 13, colour = "springgreen4"), 
+        axis.text.y = element_text(size = 11, colour = "navy")) #blue
+
+p2 <- ggplot() +
+  geom_boxplot(tG, mapping = aes(variable, value)) +
+    scale_y_continuous(expand = c(0, 0), 
+                       limits = c(0, max(tG$value, na.rm = T)+max(tG$value, na.rm = T)*0.1), 
+                       name = "(m2/ha)") +
+  theme_bw() +
+  theme(axis.title.x = element_blank(), 
+        axis.title.y = element_text(size = 11, colour = "navy"), 
+        axis.ticks.x = element_blank(), 
+        axis.line.x = element_blank(), 
+        axis.text.x = element_text(size = 13, colour = "springgreen4"), 
+        axis.text.y = element_text(size = 11, colour = "navy")) #royalblue4
+p3 <- ggplot() +
+  geom_boxplot(tV, mapping = aes(variable, value)) +
+    scale_y_continuous(expand = c(0, 0), 
+                       limits = c(0, max(tV$value, na.rm = T)+max(tV$value, na.rm = T)*0.1), 
+                       name = "(m3/ha)") +
+  theme_bw() +
+  theme(axis.title.x = element_blank(), 
+        axis.title.y = element_text(size = 11, colour = "navy"), 
+        axis.ticks.x = element_blank(), 
+        axis.line.x = element_blank(), 
+        axis.text.x = element_text(size = 13, colour = "springgreen4"), 
+        axis.text.y = element_text(size = 11, colour = "navy")) #navy
+grid.arrange(p1, p2, p3, widths = c(1, 1, 1))
+@
+\FloatBarrier
+A la diff\u00E9rence du tableau pr\u00E9c\u00E9dent, le tableau \ref{StructureBis-{{x}}} pr\u00E9sente les principales caract\u00E9ristiques dendrom\u00E9triques (volume, surface terri\u00E8re et nombre de tiges \u00E0 l'hectare) des arbres vivants par cat\u00E9gories de diam\u00E8tre, accompagn\u00E9e de leur coefficient de variation et pr\u00E9cision.\\
+Dans ce tableau, les arbres de franc-pied et les tiges de taillis ne sont pas diff\u00E9renci\u00E9es.
+
+<<StructureBis{{x}}, echo = FALSE, results = 'asis', fig.pos = "h", comment = F>>= 
+if (ChoixCycle == 1) {
+  # ----- 1 seul cycle :
+  # --- Pr\u00E9paration tables
+t <- psdrfDispTot_Cat %>%
+  filter(NumDisp == Choix & Cycle == ChoixCycle & !is.na(Cat)) %>%
+  select(NumDisp, Cycle, Disp, Cat, 
+                Nha, Gha, Vha, CV_Nha, CV_Gha, CV_Vha, Er_Nha, Er_Gha, Er_Vha, NbrePlacettes)
+
+t2 <- melt(t, id = c("NumDisp", "Cycle", "Disp", "Cat", "NbrePlacettes")) %>%
+  mutate(value = round(value, 1)) %>%
+  dcast(NumDisp + Cycle + Disp + Cat + NbrePlacettes ~ variable) %>%
+  mutate(IC_Nha = paste0("[", round(Nha-Er_Nha*Nha/100, 1), "-", round(Nha+Er_Nha*Nha/100, 1), "]"), 
+         IC_Gha = paste0("[", round(Gha-Er_Gha*Gha/100, 1), "-", round(Gha+Er_Gha*Gha/100, 1), "]"), 
+         IC_Vha = paste0("[", round(Vha-Er_Vha*Vha/100, 1), "-", round(Vha+Er_Vha*Vha/100, 1), "]")) %>%
+  melt(id = c("NumDisp", "Cycle", "Disp", "Cat", "NbrePlacettes")) %>%
+  mutate(stat = variable, 
+         variable = str_replace(variable, "CV_", ""), 
+         variable = str_replace(variable, "Er_", ""), 
+         variable = str_replace(variable, "IC_", ""), 
+         stat = str_replace(stat, "_Nha", ""), 
+         stat = str_replace(stat, "_Gha", ""), 
+         stat = str_replace(stat, "_Vha", ""), 
+         stat = str_replace(stat, "Nha", "Moy"), 
+         stat = str_replace(stat, "Gha", "Moy"), 
+         stat = str_replace(stat, "Vha", "Moy"), 
+         stat = factor(stat, levels = c("Moy", "CV", "Er", "IC")), 
+         Cat = factor(Cat, levels = c("PER", "PB", "BM", "GB", "TGB"))) %>%
+  arrange(Cycle, Cat, variable, stat) %>%
+  dcast(NumDisp + Cycle + Disp + Cat + NbrePlacettes + stat ~ variable)
+t3 <- select(t2, Cycle, Cat, stat, Nha, Gha, Vha, NbrePlacettes) %>%
+  mutate(stat = str_replace(stat, "Moy", "Moyenne"), # Mise en forme du tableau
+         stat = str_replace(stat, "CV", "Coefficient de variation"), 
+         stat = str_replace(stat, "Er", "Erreur relative (\\\\%)"), 
+         stat = str_replace(stat, "IC", "Intervalle de confiance"))
+
+t4 <- MultiRow2(t3, c(1, 2, 7)) %>%
+  rename_("N" = "Nha", 
+         "G" = "Gha", 
+         "V" = "Vha", 
+         "Nombre de placettes" = "NbrePlacettes", 
+         " " = "stat")
+#  names(t4)[names(t4) %in% "NbrePlacettes"] <- "Nombre de placettes"
+#  names(t4)[names(t4) %in% "stat"] <- ""
+ListPos <- list()
+for (i in 1:(dim(t4)[1]-1)) {
+  ListPos[i] <- i
+}
+
+ print(xtable(t4, 
+              caption = "Structure du peuplement par cat\u00E9gories de bois (toutes tiges confondues)\\\\ \\vspace{0.2cm}\\footnotesize{PER (Perches) = diam\u00E8tre compris entre 7, 5 cm et 17, 5 cm\\\\PB (Petits Bois) = diam\u00E8tre compris entre 17, 5 cm et 27, 5 cm\\\\BM (Bois Moyens) = diam\u00E8tre compris entre 27, 5 cm et 47, 5 cm\\\\GB (Gros Bois) = diam\u00E8tre compris entre 47, 5 cm et 67, 5 cm\\\\TGB (Tr\u00E8s Gros Bois) = diam\u00E8tre sup\u00E9rieur \u00E0 67, 5 cm.}", 
+              caption.placement = "top", 
+              digits = c(rep(0, 4), rep(1, 3), 0), 
+              # align = c(rep("P{1.5cm}|", dim(t4)[2]), "P{1.5cm}"), #☺c("l|", "l|", "P{1cm}|", "P{1.5cm}|", "P{1.5cm}"), 
+              align = c("|M{0.5cm}|", "M{1cm}|", "M{1.8cm}|", "M{3.5cm}|", rep("M{1.8cm}|", 3), "M{1.5cm}"), 
+              label = paste0("StructureBis-", ChoixCycle)), 
+       include.rownames = FALSE, 
+       sanitize.text.function = function(x){return(x)}, 
+       hline.after = c(-1, 0, dim(t4)[1]), 
+       add.to.row = list(
+         pos = ListPos, 
+         # command = c(rep("\\cline{3-6}", 3), "\\cmidrule[0.8pt]{2-6}", 
+         #           rep("\\cline{3-6}", 3), "\\cmidrule[0.8pt]{2-6}", 
+         #           rep("\\cline{3-6}", 3), "\\cmidrule[0.8pt]{2-6}", 
+         #           rep("\\cline{3-6}", 3), "\\cmidrule[0.8pt]{2-6}", 
+         #           rep("\\cline{3-6}", 3))), 
+         command = c(rep(c(rep("\\cline{3-6}", 3), "\\cmidrule[0.8pt]{2-6}"), 
+                       (length(ListPos)+1)/4-1), 
+                   rep("\\cline{3-6}", 3))), 
+       size = "\\footnotesize")
+
+
+} else {
+
+ # ----- 1 seul cycle :
+  # --- Pr\u00E9paration tables
+t <- psdrfDispTot_Cat %>%
+  filter(NumDisp == Choix & Cycle == ChoixCycle & !is.na(Cat)) %>%
+  select(NumDisp, Cycle, Disp, Cat, 
+                Nha, Gha, Vha, AcctGper, AcctVper, 
+                CV_Nha, CV_Gha, CV_Vha, CV_AcctGper, CV_AcctVper, 
+                Er_Nha, Er_Gha, Er_Vha, Er_AcctGper, Er_AcctVper, NbrePlacettes)
+
+t2 <- melt(t, id = c("NumDisp", "Cycle", "Disp", "Cat", "NbrePlacettes")) %>%
+  mutate(value = round(value, 1)) %>%
+  dcast(NumDisp + Cycle + Disp + Cat + NbrePlacettes ~ variable) %>%
+  mutate(IC_Nha = paste0("[", round(Nha-Er_Nha*Nha/100, 1), "-", round(Nha+Er_Nha*Nha/100, 1), "]"), 
+         IC_Gha = paste0("[", round(Gha-Er_Gha*Gha/100, 1), "-", round(Gha+Er_Gha*Gha/100, 1), "]"), 
+         IC_Vha = paste0("[", round(Vha-Er_Vha*Vha/100, 1), "-", round(Vha+Er_Vha*Vha/100, 1), "]"), 
+         IC_AcctGper = paste0("[", round(AcctGper-Er_AcctGper*AcctGper/100, 1), "-", 
+                            round(AcctGper+Er_AcctGper*AcctGper/100, 1), "]"), 
+         IC_AcctVper = paste0("[", round(AcctVper-Er_AcctVper*AcctVper/100, 1), "-", 
+                            round(AcctVper+Er_AcctVper*AcctVper/100, 1), "]")) %>%
+  melt(id = c("NumDisp", "Cycle", "Disp", "Cat", "NbrePlacettes")) %>%
+  mutate(stat = variable, 
+         variable = str_replace(variable, "CV_", ""), 
+         variable = str_replace(variable, "Er_", ""), 
+         variable = str_replace(variable, "IC_", ""), 
+         stat = str_replace(stat, "_Nha", ""), 
+         stat = str_replace(stat, "_Gha", ""), 
+         stat = str_replace(stat, "_Vha", ""), 
+         stat = str_replace(stat, "_AcctGper", ""), 
+         stat = str_replace(stat, "_AcctVper", ""), 
+         stat = str_replace(stat, "Nha", "Moy"), 
+         stat = str_replace(stat, "Gha", "Moy"), 
+         stat = str_replace(stat, "Vha", "Moy"), 
+         stat = str_replace(stat, "AcctGper", "Moy"), 
+         stat = str_replace(stat, "AcctVper", "Moy"), 
+         stat = factor(stat, levels = c("Moy", "CV", "Er", "IC")), 
+         Cat = factor(Cat, levels = c("PER", "PB", "BM", "GB", "TGB"))) %>%
+  arrange(Cycle, Cat, variable, stat) %>%
+  dcast(NumDisp + Cycle + Disp + Cat + NbrePlacettes + stat ~ variable)
+t3 <- select(t2, Cycle, Cat, stat, Nha, Gha, Vha, AcctGper, AcctVper, NbrePlacettes) %>%
+  mutate(stat = str_replace(stat, "Moy", "Moyenne"), # Mise en forme du tableau
+         stat = str_replace(stat, "CV", "Coefficient de variation"), 
+         stat = str_replace(stat, "Er", "Erreur relative (\\\\%)"), 
+         stat = str_replace(stat, "IC", "Intervalle de confiance"))
+
+t4 <- MultiRow2(t3, c(1, 2, dim(t3)[2])) %>%
+  rename_("N" = "Nha", 
+         "G" = "Gha", 
+         "V" = "Vha", 
+         "Acct G" = "AcctGper", 
+         "Acct V" = "AcctVper", 
+         "Nombre de placettes" = "NbrePlacettes", 
+         " " = "stat")
+#  names(t4)[names(t4) %in% "NbrePlacettes"] <- "Nombre de placettes"
+#  names(t4)[names(t4) %in% "stat"] <- ""
+ListPos <- list()
+for (i in 1:(dim(t4)[1]-1)) {
+  ListPos[i] <- i
+}
+
+ print(xtable(t4, 
+              caption = "Structure du peuplement par cat\u00E9gories de bois (toutes tiges confondues)\\\\ \\vspace{0.2cm}\\footnotesize{PER (Perches) = diam\u00E8tre compris entre 7, 5 cm et 17, 5 cm\\\\PB (Petits Bois) = diam\u00E8tre compris entre 17, 5 cm et 27, 5 cm\\\\BM (Bois Moyens) = diam\u00E8tre compris entre 27, 5 cm et 47, 5 cm\\\\GB (Gros Bois) = diam\u00E8tre compris entre 47, 5 cm et 67, 5 cm\\\\TGB (Tr\u00E8s Gros Bois) = diam\u00E8tre sup\u00E9rieur \u00E0 67, 5 cm.}", 
+              caption.placement = "top", 
+              digits = c(rep(0, 4), rep(1, 5), 0), 
+              # align = c(rep("P{1.5cm}|", dim(t4)[2]), "P{1.5cm}"), #☺c("l|", "l|", "P{1cm}|", "P{1.5cm}|", "P{1.5cm}"), 
+              align = c("|M{0.5cm}|", "M{0.7cm}|", "M{1.8cm}|", "M{2.9cm}|", rep("M{1.3cm}|", 3), rep("M{1.2cm}|", 2), "M{1.2cm}"), 
+              label = paste0("StructureBis-", ChoixCycle)), 
+       include.rownames = FALSE, 
+       sanitize.text.function = function(x){return(x)}, 
+       hline.after = c(-1, 0, dim(t4)[1]), 
+       add.to.row = list(
+         pos = ListPos, 
+         command = c(rep(c(rep("\\cline{3-8}", 3), "\\cmidrule[0.8pt]{2-8}"), 
+                       (length(ListPos)+1)/4-1), 
+                   rep("\\cline{3-8}", 3))), 
+       size = "\\footnotesize")
+}
+@
+
+\FloatBarrier
+\newpage
+\section {Structure}
+La figure \ref{fig:Classe{{x}}} permet de visualiser la r\u00E9partition du volume et du nombre de tiges par classe de diam\u00E8tre (espac\u00E9es chacune de 5 cm). On distingue ici, selon leur origine v\u00E9g\u00E9tative, les arbres de franc-pied des tiges de taillis.
+
+<<Classe{{x}}, echo = F, size = 'footnotesize', include = T, fig.pos = 'h', fig.height = 3, fig.cap =  "R\u00E9partition du volume et du nombre de tiges par classes de diam\u00E8tre (arbres vivants).", comment = NA, message = F, warning = FALSE>>= 
+# Classe, 
+tab <- filter(psdrfDispFpied_Classe, 
+              NumDisp == Choix & Cycle == ChoixCycle) %>%
+   select(NumDisp, Disp, Classe, Nha, Vha) %>%
+   mutate(Population = "Tiges de\nfranc-pied") %>%
+  data.frame()
+if (dim(psdrfDispTaillis_Classe)[1] > 0) {
+tab2 <- filter(psdrfDispTaillis_Classe, 
+               NumDisp == Choix & Cycle == ChoixCycle) %>%
+   select(NumDisp, Disp, Classe, Nha, Vha) %>%
+   mutate(Population = "Tiges de\ntaillis") %>%
+  data.frame()
+} else {
+  tab2 <- tab[0, ]
+}
+# if (dim(tab2)[1] > 0) {
+# tab2$Population <-"Tiges de\ntaillis"
+# }
+tab <- rbind(tab, tab2) %>%
+  group_by(NumDisp, Classe) %>%
+  mutate(VhaTot = sum(Vha, na.rm = T), 
+         NhaTot = sum(Nha, na.rm = T)) %>%
+  ungroup() %>%
+  data.frame()
+
+som <- round(sum(tab$Vha, na.rm = T), 0)
+X <- max(tab$Classe, na.rm = T)
+Y <- max(tab$VhaTot, na.rm = T)
+p1 <- ggplot(tab, aes(x = Classe, y = Vha, fill = Population)) +
+  geom_bar(stat = "identity") + theme_bw() + #, fill = "grey"
+  MyTheme +
+  annotate("text", label = paste("Vha  = ", som, " m3"), x = X-20, y = Y-5, size = 2.5) +
+  labs(x = "Classes de diam\u00E8tre", y = "Volume \u00E0 l'hectare (m3/ha)") +
+  scale_x_continuous(limits = c(0, X+5), 
+                     expand = c(0, 0), 
+                     breaks = c(10, 30, seq(50, X, 20))) +
+  scale_y_continuous(limits = c(0, Y+5), 
+                     expand = c(0, 0)) +
+  scale_fill_manual(values = c("grey80", "grey40"), name = "Origine\nv\u00E9g\u00E9tative") +
+  guides(fill = guide_legend(reverse = T))
+
+X <- max(tab$Classe, na.rm = T)
+Y <- max(tab$NhaTot, na.rm = T)
+p2 <- ggplot(tab, aes(x = Classe, y = Nha, fill = Population)) +
+  geom_bar(stat = "identity") +
+  theme_bw() +
+  theme(axis.text.x = element_text(size = 8), axis.title.x = element_text(size = 9),  #, fill = "grey"
+        axis.text.y = element_text(size = 8), axis.title.y = element_text(size = 9)) +
+  labs(x = "Classes de diam\u00E8tre", y = "Densit\u00E9 de tiges \u00E0 l'hectare (tiges/ha)") +
+  scale_x_continuous(limits = c(0, X+5), 
+                     expand = c(0, 0), 
+                     breaks = c(10, 30, seq(50, X, 20))) +
+  scale_y_continuous(limits = c(0, Y+10), 
+                     expand = c(0, 0)) +
+  scale_fill_manual(values = c("grey80", "grey40"))
+
+
+
+mylegend <- g_legend(p1)
+
+grid.arrange(arrangeGrob(p1 + theme(legend.position = "none"), 
+                               p2 + theme(legend.position = "none"), 
+                               nrow = 1, widths = c(0.5, 0.5)), 
+                   mylegend, nrow = 1, widths = c(9, 1))
+
+# A part :
+t1 <- subset(psdrfDispTot_Essence, NumDisp == Choix, select = c(NumDisp, Disp, Cycle, Essence, Nha))
+t2 <- subset(psdrfDispRege_Essence, NumDisp == Choix, select = c(NumDisp, Disp, Cycle, Essence, 
+                                                        Recouv, Classe1Ha, Classe2Ha, Classe3Ha))
+tab <- merge(t1, t2, all = T)
+tab <- merge(tab, CodeEssence[, c("Essence", "Nom")], by = "Essence", all.x = T, sort = F)
+ListEss     <- tab[order(tab$Nom), -1]
+@
+
+\FloatBarrier
+\EditIf{\Sexpr{Eval_PSDRFMA}}{TRUE}{
+\subsection{Hauteurs}
+La figure \ref{fig:Hauteurs{{x}}} représente les hauteurs d'arbres inventoriées sur les placettes. Elle permet d'illustrer la diversité des mesures réalisées, par classe de diamètre et par essences (regroupées).
+<<Hauteurs{{x}}, echo = F, fig.height = 3.5, fig.pos = 'h', fig.cap =  "Hauteurs par classe de diamètre", eval = Eval_PSDRFMA, include = Eval_PSDRFMA>>= 
+# ----- Palette Essence :
+ Essences_PALETTE <- CodeEssence$Couleur
+ names(Essences_PALETTE) <- CodeEssence$Nom
+
+# ----- Hauteurs totales par classes de diamètre
+Haut_DF <- 
+  Arbres %>% 
+  select(NumDisp, Cycle, EssReg, Diam, Haut, HautV) %>% 
+  filter(
+    NumDisp == Choix & 
+      Cycle == ChoixCycle & 
+      !is.na(Haut)
+    ) #%>% 
+  # group_by(Diam) %>% 
+  # summarize(Haut = mean(Haut)) %>% 
+  # ungroup()
+  # mutate(Essence = CodeEssence$Nom[match(Essence, CodeEssence$Essence)])
+
+X = max(Haut_DF$Diam)
+
+ggplot() +
+  geom_point(Haut_DF, 
+             mapping = aes(Diam, Haut, col = EssReg)) +
+  scale_colour_manual(name = "Essences regroup\u00E9es", 
+                      values = Palette_EssReg) +
+  scale_x_continuous(limits = c(0, X+5), 
+                     breaks = c(0, 10, seq(30, X+5, 20))) +
+  labs(y = "Hauteurs", 
+       x = "Diam\u00E8tre") +
+  guides(colour = guide_legend(ncol = 2)) +
+  theme_bw() +
+  MyTheme
+  
+
+# # ----- Hauteurs totales et HautV par classes de diamètre
+# HautV_DF <- select(Arbres, 
+#                    NumDisp, Essence, Diam, Haut, HautV) %>% 
+#   filter(NumDisp == Choix &
+#            !is.na(HautV) &
+#            Diam > =  30) %>% 
+#   # group_by(Diam) %>% 
+#   # summarize(Haut = mean(Haut)) %>% 
+#   # ungroup()
+#   mutate(Haut = Haut/2)
+# 
+# ggplot() +
+#   # geom_point(Haut_DF, 
+#   #            mapping = aes(Diam, Haut)) +
+#   geom_smooth(Haut_DF, 
+#               mapping = aes(Diam, Haut)) +
+#   # geom_point(HautV_DF, 
+#   #            mapping = aes(Diam, HautV), 
+#   #            colour = "red") +
+#   geom_smooth(HautV_DF, 
+#               mapping = aes(Diam, HautV), 
+#               colour = "red") +
+#   scale_x_continuous(limits = c(0, 60))
+
+
+@
+\FloatBarrier
+
+L'histogramme de la figure \ref{fig:Classes_Hauteurs{{x}}} reprend les mesures de hauteurs réalisées au cours de l'inventaire : il retrace la distribution des arbres mesurés entre les différentes classes de hauteur.
+<<Classes_Hauteurs{{x}}, echo = F, fig.height = 2.5, fig.pos = 'h', fig.cap =  "Classes de hauteurs", eval = Eval_PSDRFMA, include = Eval_PSDRFMA>>= 
+# ----- Hauteurs totales par classes de diamètre
+ClassesHaut_DF <- select(Arbres, 
+                  NumDisp, Cycle, Nha, Haut, HautV) %>% 
+  filter(NumDisp == Choix &
+           Cycle == ChoixCycle &
+           !is.na(Haut)) %>% 
+  # group_by(Diam) %>% 
+  # summarize(Haut = mean(Haut)) %>% 
+  # ungroup()
+  mutate(Classe_Haut = cut(Haut, 
+                         breaks = seq(-2.5, 
+                                    floor(max(Arbres$Haut, na.rm = T)/5+0.5)*5+2.5, 
+                                    5), 
+                         labels = seq(0, 
+                                    floor(max(Arbres$Haut, na.rm = T)/5+0.5)*5, 
+                                    5), 
+                         right = T)) %>% 
+  group_by(Classe_Haut) %>% 
+  summarise(Nbre = length(Haut)) %>% 
+  ungroup()
+
+# X = max(Haut_DF$Diam)
+
+ggplot() +
+  geom_bar(ClassesHaut_DF, 
+           mapping = aes(Classe_Haut, Nbre), 
+           fill = "dodgerblue3", stat = "identity", position = "stack") +
+  # scale_x_continuous(limits = c(0, X+5), 
+  #                    breaks = c(0, 10, seq(30, X+5, 20))) +
+  labs(y = "Nombre d'arbres", 
+       x = "Classes de hauteur") +
+  # guides(colour = guide_legend(ncol = 2)) +
+  theme_bw() +
+  MyTheme
+  
+
+# # ----- Hauteurs totales et HautV par classes de diamètre
+# HautV_DF <- select(Arbres, 
+#                    NumDisp, Essence, Diam, Haut, HautV) %>% 
+#   filter(NumDisp == Choix &
+#            !is.na(HautV) &
+#            Diam > =  30) %>% 
+#   # group_by(Diam) %>% 
+#   # summarize(Haut = mean(Haut)) %>% 
+#   # ungroup()
+#   mutate(Haut = Haut/2)
+# 
+# ggplot() +
+#   # geom_point(Haut_DF, 
+#   #            mapping = aes(Diam, Haut)) +
+#   geom_smooth(Haut_DF, 
+#               mapping = aes(Diam, Haut)) +
+#   # geom_point(HautV_DF, 
+#   #            mapping = aes(Diam, HautV), 
+#   #            colour = "red") +
+#   geom_smooth(HautV_DF, 
+#               mapping = aes(Diam, HautV), 
+#               colour = "red") +
+#   scale_x_continuous(limits = c(0, 60))
+
+
+@
+\FloatBarrier
+}{}
+
+\newpage
+\section{Composition}
+Sur le dispositif, \Sexpr{length(unique(ListEss[, "Nom"]))} esp\u00E8ces sous forme de semis, de brins de taillis ou d'arbres de franc-pied ont \u00E9t\u00E9 \u00E9chantillonn\u00E9es. La figure \ref{fig:CompoGlobal{{x}}} donne une  image  de la r\u00E9partition de la densit\u00E9 des diff\u00E9rentes essences dans chacun des stades de vie de l'arbre :
+\begin{itemize}
+\item semis (inf\u00E9rieurs \u00E0 50 cm de hauteur ; exprim\u00E9 en pourcentage de recouvrement), 
+\item classes de r\u00E9g\u00E9n\u00E9ration (tiges de hauteur sup\u00E9rieure \u00E0 50 cm et de diam\u00E8tre inf\u00E9rieur \u00E0 7, 5 cm ;  classes 1, 2 et 3).
+\item brins de taillis (tiges de diam\u00E8tre sup\u00E9rieur \u00E0 7, 5 cm)
+\item perches de franc-pied (tiges dont le diam\u00E8tre est compris entre 7, 5 et 17, 5 cm)
+\item arbres pr\u00E9comptables (tiges de diam\u00E8tre sup\u00E9rieur \u00E0 17, 5 cm)
+\end{itemize}
+
+<<Listes{{x}}, echo = F, comment = NA, message = F>>= 
+
+# 28/09/2015 :
+t1 <- subset(psdrfDispTot_Essence, NumDisp == Choix & Cycle == ChoixCycle, select = c(NumDisp, Disp, Cycle, Essence, Nha))
+t2 <- subset(psdrfDispRege_Essence, NumDisp == Choix & Cycle == ChoixCycle, select = c(NumDisp, Disp, Cycle, Essence, 
+                                                        Recouv, Classe1Ha, Classe2Ha, Classe3Ha))
+tab <- merge(t1, t2, all = T)
+tab <- merge(tab, CodeEssence[, c("Essence", "Nom")], by = "Essence", all.x = T, sort = F)
+ListEss     <- tab[order(tab$Nom), -1]
+names(ListEss)[names(ListEss) %in% "Nha"] <- "Arbres"
+
+
+t <- select(psdrfDispFpied_EssenceCat, NumDisp, Disp, Cycle, Cat, Essence, Nha) %>%
+  filter(NumDisp == Choix & Cycle == ChoixCycle & Cat == "PER") %>% # & !is.na(Essence)
+  mutate(Cat = NULL) %>%
+  rename(Perches = Nha) %>%
+  melt(id = c("NumDisp", "Disp", "Cycle", "Essence"))
+t1 <- select(psdrfDispDen_Essence, 
+             NumDisp, Disp, Cycle, Essence, Nha) %>%
+  filter(NumDisp == Choix & Cycle == ChoixCycle) %>% # & !is.na(Essence)
+  rename_("Pr\u00E9comptables" = "Nha") %>%
+  melt(id = c("NumDisp", "Disp", "Cycle", "Essence"))
+if (dim(psdrfDispTaillis_Essence)[1] > 0) {
+t2 <- select(psdrfDispTaillis_Essence, 
+             NumDisp, Disp, Cycle, Essence, Nha) %>%
+  filter(NumDisp == Choix & Cycle == ChoixCycle) %>% # & !is.na(Essence)
+  rename(Taillis = Nha) %>%
+  melt(id = c("NumDisp", "Disp", "Cycle", "Essence"))
+}
+t3 <- select(psdrfDispRege_Essence, 
+             NumDisp, Disp, Cycle, Essence, Classe3Ha, Classe2Ha, Classe1Ha, Recouv) %>%
+  filter(NumDisp == Choix & Cycle == ChoixCycle) %>% # & !is.na(Essence)
+  melt(id = c("NumDisp", "Disp", "Cycle", "Essence"))
+if (dim(psdrfDispTaillis_Essence)[1] > 0) {
+ListEss.m <- rbind(t, t1, t2, t3) %>%
+  left_join(CodeEssence) %>%
+  select(NumDisp, Disp, Cycle, Essence, Nom, variable, value) %>%
+  filter(value!= 0) %>%
+  group_by(variable) %>%
+  mutate(rescale = rescale(value), 
+         taux = value/sum(value, na.rm = T)*100) %>%
+  ungroup() %>%
+  mutate(variable = str_replace(variable, "Recouv", "Recouvrement"), 
+         variable = str_replace(variable, "Classe1Ha", "Classe 1"), 
+         variable = str_replace(variable, "Classe2Ha", "Classe 2"), 
+         variable = str_replace(variable, "Classe3Ha", "Classe 3"), 
+         variable = factor(variable, 
+                         levels = c("Recouvrement", "Classe 1", "Classe 2", "Classe 3", 
+                                  "Taillis", "Perches", "Pr\u00E9comptables")), 
+         value = ifelse(value < 0.1, round(value, 3), round(value, 1)))
+
+Nb_Essences <- unique(ListEss.m$Nom)
+} else {
+  ListEss.m <- rbind(t, t1, t3) %>%
+  left_join(CodeEssence) %>%
+  select(NumDisp, Disp, Cycle, Essence, Nom, variable, value) %>%
+  filter(value!= 0) %>%
+  group_by(variable) %>%
+  mutate(rescale = rescale(value), 
+         taux = value/sum(value, na.rm = T)*100) %>%
+  ungroup() %>%
+  mutate(variable = str_replace(variable, "Recouv", "Recouvrement"), 
+         variable = str_replace(variable, "Classe1Ha", "Classe 1"), 
+         variable = str_replace(variable, "Classe2Ha", "Classe 2"), 
+         variable = str_replace(variable, "Classe3Ha", "Classe 3"), 
+         variable = factor(variable, 
+                         levels = c("Recouvrement", "Classe 1", "Classe 2", "Classe 3", 
+                                  "Taillis", "Perches", "Pr\u00E9comptables")), 
+         value = ifelse(value < 0.1, round(value, 3), round(value, 1)))
+
+Nb_Essences <- unique(ListEss.m$Nom)
+}
+
+df_Scales <- data.frame(Nb_Essences = seq(0, 40), 
+                        Classe_Essence = sort(c(rep(c(1, seq(5, 35, 5)), 5), 35)), 
+                        Height_Essence = c(sort(rep(seq(1, 8), 5)), 8)) %>% 
+  mutate(Height_Essence = ifelse(Height_Essence == 1 | Height_Essence == 2, 3, Height_Essence))
+Param_Essence <- df_Scales$Height_Essence[match(length(Nb_Essences), df_Scales$Nb_Essences)]
+# Param_Essence <- 10
+if (is.na(Param_Essence)) {
+  Param_Essence <- 8
+}
+
+@
+
+<<CompoGlobal{{x}}, echo = F, fig.height = Param_Essence, fig.cap = "R\u00E9partition de la densit\u00E9 de tiges entre les essences selon les diff\u00E9rents stades de vie de l'arbre (tiges/ha).\\\\\\footnotesize{Recouvrement = hauteur semis < 50 cm\\\\Classe 1 = hauteur semis > 50cm et < 1, 50 m\\\\Classe 2 = hauteur semis > 1, 50 m et diam\u00E8tre < 2, 5 cm\\\\Classe 3 = 2, 5 cm < diam\u00E8tre < 7, 5 cm\\\\Taillis = diam\u00E8tre > 7, 5 cm\\\\Perches = diam\u00E8tre compris entre 7, 5 cm et 30 cm\\\\Pr\u00E9comptables = diam\u00E8tre > 30 cm}", error = F, comment = NA, warning = F, message = F, fig.pos = 'h'>>= 
+# CompoGlobal, 
+Levels1 <- sort(unique(ListEss.m$Nom))
+Levels2 <- c("Recouvrement", "Classe 1", "Classe 2", "Classe 3", "Taillis", "Perches", "Pr\u00E9comptables")
+t <- mutate(ListEss.m, 
+                   Nom = match(Nom, Levels1), 
+                   variable = match(variable, Levels2))
+
+ggplot(t, aes(variable, Nom)) +
+  geom_tile(aes(fill = taux), colour = "black") +
+  # ggplot2::geom_text(aes(variable, Nom, label = paste0(round(value, 3), " tiges/ha")), size = 2) +
+  ggplot2::geom_text(aes(variable, Nom, label = round(value, 3)), size = 2.5) +
+  scale_fill_gradient(name = "Part de la \ndensit\u00E9 (%)", low = "white", high = "blue", 
+                      limits = c(0, 100), 
+                      breaks = c(0, 25, 50, 75, 100)) +
+  scale_x_continuous(expand = c(0, 0), 
+                     breaks = seq(1, 7), 
+                     limits = c(0.5, 7.5), 
+                     minor_breaks = seq(0.5, 7.5, 0.1), 
+                     label = Levels2) +
+  scale_y_continuous(expand = c(0, 0), 
+                     limits = c(0.5, max(t$Nom, na.rm = T)+0.5), 
+                     breaks = seq(1, max(t$Nom, na.rm = T)), 
+                     minor_breaks = seq(0.5, max(t$Nom, na.rm = T)+0.5, 0.1), 
+                     label = Levels1) +
+  labs(x = NULL, y = NULL) +
+  theme(axis.text.x  = element_text(size = 9, angle = 45, hjust = 1), 
+        axis.text.y  = element_text(size = 9), 
+        legend.text = element_text(size = 8), 
+        legend.title = element_text(size = 9, face = 'plain'), 
+        panel.grid.major = element_line(colour = "gray"), 
+        panel.grid.minor = element_line(colour = "gray"), 
+        panel.background = element_rect(fill = "white"))
+@
+\FloatBarrier
+
+La figure \ref{fig:Compo{{x}}} illustre la part relative des  diff\u00E9rentes essences relev\u00E9es, selon un regroupement op\u00E9r\u00E9 et pr\u00E9cis\u00E9 dans le tableau \ref{EssReg} en annexe \ref{Regroupement}. Elle est constitu\u00E9e  de deux cercles concentriques :
+\begin{itemize}
+\item Le cercle "int\u00E9rieur" pr\u00E9sente la part des  diff\u00E9rentes essences en nombre de tige (Nha)
+\item Le cercle "ext\u00E9rieur" pr\u00E9sente la part des diff\u00E9rentes essences en volume (m\up{3}/ha).
+\end{itemize}
+% \clearpage
+<<Compo{{x}}, echo = F, message = F, fig.height = 4, fig.cap = "R\u00E9partition des diff\u00E9rentes essences relev\u00E9es - en nombre de tiges et en volume.", fig.keep = 'last', fig.pos = 'h'>>= 
+# Compo, 
+# t <- filter(psdrfDispTot_Essence, NumDisp == Choix & Cycle == ChoixCycle) %>%
+t <- 
+  psdrfDispTot_EssReg %>% 
+  filter(NumDisp == Choix & Cycle == ChoixCycle) %>%
+  # left_join(CodeEssence) %>%
+  group_by(EssReg) %>%
+  summarise(
+    Nha = sum(Nha, na.rm = T), 
+    Vha = sum(Vha, na.rm = T)
+  ) %>%
+  ungroup() %>%
+  melt(id = "EssReg") %>%
+  group_by(variable) %>%
+  mutate(
+    Tot = sum(value, na.rm = T), 
+    Ratio = value / Tot, 
+    RatioCum = cumsum(value / Tot)
+  ) %>%
+  ungroup() %>%
+  arrange(variable)
+
+Ess.m <- t
+
+# p1 <-
+  ggplot() +
+  geom_bar(
+    Ess.m, 
+    mapping = aes(x = variable, y = value, fill = EssReg), 
+    stat = 'identity', position = 'fill'
+    ) +
+    geom_text(
+      Ess.m, 
+      mapping = aes(
+        x = ifelse(variable == "Nha", 1, 2), 
+        y = round(RatioCum - Ratio / 2, 3), 
+        label = ifelse(
+          Ratio > 0.2, 
+          ifelse(
+            variable == "Nha", 
+            paste0(EssReg, " : ", round(Ratio, 3) * 100, " %"), 
+            paste0(round(value, 0), " m3/ha")
+          ), 
+          ""
+        )
+      ), 
+      size = 2.5, alpha = 1, colour = "black"
+    ) +
+    geom_text(
+      Ess.m, 
+      mapping = aes(
+        x = ifelse(variable == "Nha", 0.75, 1.75), 
+        y = 0.5, 
+        label = ifelse(variable == "Nha", "Nombre de tiges", "Volume (m3/ha)")
+      ), 
+      size = 3, colour = "black", alpha = 1
+    ) +
+  coord_polar(theta = "y") +
+  scale_x_discrete("") + 
+    scale_y_continuous(name = "Part relative des essences" , labels = percent) +
+  # scale_fill_discrete("Essences Regroup\u00E9es") +
+  scale_fill_manual("Essences Regroup\u00E9es :", values = Palette_EssReg) +
+    guides(fill = guide_legend(ncol = ifelse(length(unique(t$EssReg))>10, 2, 1), bycol = T)) +
+  theme_bw() + theme(title = element_text(face = 'plain'), 
+    axis.text.y  = element_blank(), 
+    axis.text.x = element_text(size = 6), 
+    axis.ticks = element_blank(), 
+    # axis.title.x = element_text(face = 'plain'), 
+    axis.title.x = element_blank(), 
+    legend.text = element_text(size = 7), 
+    # legend.title = element_text(size = 9, face = 'plain'), 
+    legend.position = "right", 
+    legend.direction = "vertical", 
+    strip.text = element_text(size = 7, colour = "white"), 
+    legend.title = element_text(size = 8), 
+    plot.margin = unit(c(0.1, 0.1, 0.1, 0.1), "cm"), 
+    panel.grid.major = element_blank(), 
+    panel.border = element_blank(), 
+    strip.background = element_rect(fill = "forestgreen", colour = "black"))
+@
+Le tableau \ref{TabCompoBis-{{x}}} pr\u00E9cise les valeurs absolues et relatives pour chaque groupe d'essence, en nombre de tiges et en volume.
+
+<<TabCompoBis{{x}}, echo = F, results = 'asis', fig.pos = "H", comment = F, eval = T, include = T>>= 
+t2 <- dcast(t, EssReg ~ variable) %>%
+  mutate(NhaTot = sum(Nha, na.rm = T), 
+         NhaRel = paste0("\\color{blue}", round(Nha/NhaTot*100, 1), " \\%"), 
+         Nha = paste0("\\multicolumn{1}{|c|}{", round(Nha, 1), "}"), 
+         NhaTot = NULL, 
+         VhaTot = sum(Vha, na.rm = T), 
+         VhaRel = paste0("\\color{blue}", round(Vha/VhaTot*100, 1), " \\%"), 
+         Vha = paste0("\\multicolumn{1}{|c|}{", round(Vha, 1), "}"), 
+         VhaTot = NULL) %>%
+  select(EssReg, Nha, NhaRel, Vha, VhaRel) %>%
+  rename_("Groupes d'essence" = "EssReg", 
+          "\\multicolumn{2}{|c}{N}" = "Nha", 
+#           " " = "NhaRel", 
+          "\\multicolumn{2}{|c}{V}" = "Vha")
+#           " " = "VhaRel")
+  names(t2)[names(t2) %in% c("NhaRel", "VhaRel")] <- NA
+  # Names <- na.omit(names(t2))
+
+print(
+  xtable(t2, 
+         caption = "R\u00E9partition absolue et relative des diff\u00E9rentes essences relev\u00E9es - en nombre de tiges et en volume.", 
+         # \\\\\\footnotesize{N = densit\u00E9 de tiges (/ha)\\\\V = volume (m\\up{3}/ha)
+         caption.placement = "top", 
+         digits = c(0, 0, rep(1, 4)), 
+         label = paste0("TabCompoBis-", ChoixCycle), 
+         align = rep("c", dim(t2)[2]+1)), 
+  include.rownames = FALSE, 
+  size = "\\footnotesize", 
+  hline.after = c(-1:dim(t2)[1]), 
+  floating = T, 
+  table.placement = "H", 
+  sanitize.colnames.function = function(x) na.omit(x), 
+  sanitize.text.function = function(x) ifelse(is.na(x), "", x)
+)
+@
+\FloatBarrier
+\clearpage
+
+\section{Composition et structure}
+La figure \ref{fig:CompoNG{{x}}} pr\u00E9cise la figure pr\u00E9c\u00E9dente en introduisant la notion de structure du peuplement. Ainsi, on visualise la distribution des essences relev\u00E9es (regroupement pr\u00E9cis\u00E9 dans le tableau \ref{EssReg} en annexe \ref{Regroupement}) dans les diff\u00E9rentes cat\u00E9gories de diam\u00E8tre, \u00E0 la fois en  densit\u00E9 et en volume, pour toutes tiges confondues (taillis et franc-pied).
+<<CompoNG{{x}}, echo = F, fig.pos = 'h', fig.height = 4, fig.cap = "Composition absolue ou relative en nombre de tiges et en surface terri\u00E8re, par cat\u00E9gories de bois.\\\\ \\vspace{0.2cm}\\footnotesize{PER (Perches) = diam\u00E8tre compris entre 7, 5 cm et 17, 5 cm\\\\PB (Petits Bois) = diam\u00E8tre compris entre 17, 5 cm et 27, 5 cm\\\\BM (Bois Moyens) = diam\u00E8tre compris entre 27, 5 cm et 47, 5 cm\\\\GB (Gros Bois) = diam\u00E8tre compris entre 47, 5 cm et 67, 5 cm\\\\TGB (Tr\u00E8s Gros Bois) = diam\u00E8tre sup\u00E9rieur \u00E0 67, 5 cm.}">>= 
+# CompoNG, 
+# if (is.element(Choix, unique(psdrfDispTot_EssRegParCat$NumDisp))) {
+  # tab <- subset(psdrfDispTot_EssRegParCat, NumDisp == Choix & Cycle == ChoixCycle & !is.na(Cat)) %>%
+tab <- subset(psdrfDispTot_EssRegCat, 
+              NumDisp == Choix &
+                Cycle == ChoixCycle &
+                !is.na(Cat)) %>%
+    mutate(Cat = factor(Cat, levels = c("PER", "PB", "BM", "GB", "TGB"))) %>%
+    arrange(NumDisp, Cycle, Cat)
+  # tab$EssRegPar <- factor(tab$EssRegPar, levels = Niveaux)
+  # names(tab)[7:10] <- c("Vha", "VhaIFN", "Gha", "Nha")
+  p1 <- ggplot(tab, aes(Cat, Nha, fill = EssReg)) + # EssRegPar
+    geom_bar(stat = "identity", position = "stack") +
+    labs(x = "Cat\u00E9gories de diam\u00E8tre", y = "Densit\u00E9 de tiges\n(tiges/ha)") +
+    scale_fill_manual("Essences Regroup\u00E9es", values = Palette_EssReg) +
+    # guides(fill = guide_legend(nrow = ifelse(length(unique(tab$EssRegPar))>10, 2, 1), byrow = TRUE)) +
+    guides(fill = guide_legend(nrow = ifelse(length(unique(tab$EssReg))>10, 2, 1), byrow = TRUE)) +
+    MyTheme + theme(legend.position = "bottom")
+  # scale_fill_discrete("Essences Regroup\u00E9es")
+  p2 <- ggplot(tab, aes(Cat, Nha, fill = EssReg)) +
+    geom_bar(stat = "identity", position = "fill") +
+    labs(x = "Cat\u00E9gories de diam\u00E8tre", y = "Part de la densit\u00E9\nde tiges (%)") +
+    scale_y_continuous(labels = percent) +
+    scale_fill_manual("Essences Regroup\u00E9es", values = Palette_EssReg) +
+    MyTheme + theme(legend.position = "none")
+
+  p3 <- ggplot(tab, aes(Cat, Vha, fill = EssReg)) +
+    geom_bar(stat = "identity", position = "stack") +
+    scale_fill_manual("Essences Regroup\u00E9es", values = Palette_EssReg) +
+    guides(fill = FALSE) +
+    labs(x = "Cat\u00E9gories de diam\u00E8tre", y = "Volume \u00E0 l'hectare (m3/ha)") +
+    MyTheme
+  p4 <- ggplot(tab, aes(Cat, Vha, fill = EssReg)) +
+    geom_bar(stat = "identity", position = "fill") +
+    labs(x = "Cat\u00E9gories de diam\u00E8tre", y = "Part du volume (%)") +
+    scale_fill_manual("Essences Regroup\u00E9es", values = Palette_EssReg) +
+    scale_y_continuous(labels = percent) +
+    MyTheme + theme(axis.title = element_text(size = 10))
+  # grid.arrange(p1, p2, p3, p4, ncol = 2)
+
+  mylegend <- g_legend(p1)
+
+  grid.arrange(arrangeGrob(p1 + theme(legend.position = "none"), 
+                           p2 + theme(legend.position = "none"), 
+                           # nrow = 1, widths = c(0.4, 0.6), 
+                           p3 + theme(legend.position = "none"), 
+                           p4 + theme(legend.position = "none")), 
+               # nrow = 2, widths = c(0.4, 0.6)), 
+               mylegend, nrow = 3, heights = c(20, 1, 1))
+# }
+@
+\FloatBarrier
+% \subsection[Diversit\u00E9 des essences \u00E9chantillonn\u00E9es]{Diversit\u00E9 des essences \u00E9chantillonn\u00E9es\protect\footnote{Renvoi \u00E0 la table des regroupements d'essence en annexe \ref{Regroupement}}}
+%
+% Le dispositif poss\u00E8de au total \Sexpr{length(unique(ListEss[, "Nom"]))} esp\u00E8ces sous forme de semis, de brins de taillis ou d'arbres de franc-pied. La figure \ref{fig:CompoGlobal} donne une image de la part des essences dans chacun des stades de vie de l'arbre.
+% Elle fournit la r\u00E9partition de la densit\u00E9 de tiges entre les diff\u00E9rentes essences pour les arbres (diam\u00E8tre sup\u00E9rieur \u00E0 7, 5cm), pour les semis (inf\u00E9rieurs \u00E0 50 cm de haut), et pour les diff\u00E9rentes classes (Classe 1, Classe 2, Classe 3) de semis de hauteur sup\u00E9rieure \u00E0 50 cm.\\
+% Les valeurs relativement trop faibles (< 1\% de la densit\u00E9 totale de chaque stade) ne sont pas repr\u00E9sent\u00E9es.
+% composition en pourcentage du volume pour les arbres (diam\u00E8tre sup\u00E9rieur \u00E0 7, 5cm) du recouvrement pour les semis inf\u00E9rieur \u00E0 50 cm de haut, et du nombre de tiges pour les diff\u00E9rentes classes (Classe 1, Classe 2, Classe 3) de semis de hauteur sup\u00E9rieure \u00E0 50 cm. Lorsqu'une classe de semis est absente, elle n'est pas repr\u00E9sent\u00E9e. \\
+% Cette figure \ref{fig:CompoGlobal} est une repr\u00E9sentation visuelle de l'indice de biodiversit\u00E9 de Shannon.
+% \FloatBarrier
+
+\EditIf{\Sexpr{Eval_PSDRFMA}}{TRUE}{
+\subsection{Etat sanitaire}
+La figure \ref{fig:Etat_Sanitaire{{x}}} présente les résultats d'analyse sur l'état sanitaire des arbres inventoriés. Le diagramme situé à gauche de la figure illustre la répartition de la densité de tiges entre les différents états sanitaires, toutes essences confondues. L'histogramme situé à droite de la figure permet de distinguer les résultats pour chaque essence.
+<<Etat_Sanitaire{{x}}, echo = F, fig.height = 3.5, fig.pos = 'h', fig.cap =  "Bilan sur l'état sanitaire", eval = Eval_PSDRFMA, include = Eval_PSDRFMA>>= 
+# ----- Palette état sanitaires
+  CodeSanit_Palette <- c(
+    "forestgreen", "chartreuse3", "yellow", 
+    "orange2", "firebrick3", "firebrick4", "gray70"
+  )
+names(CodeSanit_Palette) <- c(0, 1, 2, 3, 4, 5, "Non renseigné")
+
+# ----- Etat sanitaire
+df1 <- 
+  psdrfDispDen_CodeSanit %>% 
+  select(Cycle, CodeSanit, Nha) %>% 
+  filter(Cycle == ChoixCycle) %>% # !is.na(CodeSanit) & 
+  mutate(
+    CodeSanit = ifelse(is.na(CodeSanit), "Non renseigné", CodeSanit), 
+    CodeSanit = factor(CodeSanit, levels = c("Non renseigné", 5, 4, 3, 2, 1, 0))
+  ) %>% 
+  group_by(CodeSanit) %>% 
+  summarize(Nha = sum(Nha)) %>% 
+  ungroup()
+  
+
+p1 <- 
+  ggplot() +
+  geom_bar(
+    df1, 
+           mapping = aes(x = "", y = Nha, fill = CodeSanit), 
+           stat = "identity",  position = "fill",  width = 1
+    ) +
+  coord_polar(theta = "y") +
+  labs(y = "Répartition de la densité de tiges\npar état sanitaire") +
+  scale_y_continuous(labels = percent) +
+  # scale_fill_discrete("Essences Regroup\u00E9es") +
+  scale_fill_manual(name = "Etat sanitaire :", 
+                    values = CodeSanit_Palette, 
+                    drop = F) +
+  # scale_fill_gradient(name = "Etat sanitaire :", 
+  #                   low = "green1") +
+  guides(fill = guide_legend(title = "Etat sanitaire :", 
+         reverse = T)) +
+  theme_bw() +
+  theme(title = element_text(face = 'plain', size = 7), 
+        axis.text.y  = element_blank(), 
+        axis.text.x = element_text(size = 6), 
+        axis.ticks = element_blank(), 
+        # axis.title.x = element_text(face = 'plain'), 
+        # axis.title.x = element_blank(), 
+        axis.title.y = element_blank(), 
+        legend.text = element_text(size = 7), 
+        # legend.title = element_text(size = 9, face = 'plain'), 
+        # legend.position = "right", 
+        legend.direction = "vertical", 
+        strip.text = element_text(size = 7,  colour = "white"), 
+        # legend.title = element_text(size = 8), 
+        legend.position = "none", 
+        plot.margin = unit(c(0.1, 0.1, 0.1, 0.1),  "cm"), 
+        panel.grid.major = element_blank(), 
+        panel.border = element_blank(), 
+        strip.background = element_rect(fill = "forestgreen",  colour = "black"))
+
+
+# ----- Etat sanitaire par essence
+df2 <- select(psdrfDispDen_EssenceCodeSanit, 
+              Cycle, Essence, CodeSanit, Nha) %>% 
+  filter(Cycle == ChoixCycle) %>% 
+  mutate(CodeSanit = ifelse(is.na(CodeSanit), 
+                          "Non renseigné", 
+                          CodeSanit), 
+         CodeSanit = factor(CodeSanit, 
+                          levels = c("Non renseigné", 5, 4, 3, 2, 1, 0)), 
+         Essence = CodeEssence$Nom[match(Essence, CodeEssence$Essence)]) %>% 
+  group_by(Essence, CodeSanit) %>% 
+  summarize(Nha = sum(Nha)) %>% 
+  ungroup()
+
+p2 <- ggplot() +
+  geom_bar(df2, 
+           mapping = aes(x = Essence, y = Nha, fill = CodeSanit), 
+           stat = "identity",  position = "fill",  width = 0.95) +
+  coord_flip() +
+  labs(y = "Répartition de la densité de tiges\npar état sanitaire et par essence") +
+  scale_y_continuous(labels = percent) +
+  # scale_fill_discrete("Essences Regroup\u00E9es") +
+  scale_fill_manual(name = "Etat sanitaire :", 
+                    values = CodeSanit_Palette, 
+                    drop = F) +
+  guides(fill = guide_legend(reverse = T, 
+                           nrow = 1)) +
+  theme_bw() +
+  theme(title = element_text(face = 'plain', size = 7), 
+        # axis.text.y  = element_blank(), 
+        axis.text.y = element_text(size = 6), 
+        axis.text.x = element_text(size = 6), 
+        # axis.ticks = element_blank(), 
+        # axis.title.x = element_text(face = 'plain'), 
+        # axis.title.x = element_blank(), 
+        legend.text = element_text(size = 7), 
+        # legend.title = element_text(size = 9, face = 'plain'), 
+        legend.position = "right", 
+        legend.direction = "horizontal", 
+        strip.text = element_text(size = 7,  colour = "white"), 
+        legend.title = element_text(size = 8), 
+        plot.margin = unit(c(0.1, 0.1, 0.1, 0.1),  "cm"), 
+        # panel.grid.major = element_blank(), 
+        # panel.border = element_blank(), 
+        strip.background = element_rect(fill = "forestgreen",  colour = "black"))
+
+mylegend <- g_legend(p2)
+
+grid.arrange(arrangeGrob(p1 + theme(legend.position = "none"), 
+                         p2 + theme(legend.position = "none"), 
+                         nrow = 1, 
+                         widths = c(3, 7)), 
+             mylegend,  nrow = 2, heights = c(9,  2))
+@
+\FloatBarrier
+}{}
+
+
+\chapter{Bois mort}
+Le bois mort est impliqu\u00E9 dans le cycle de vie de nombreuses esp\u00E8ces animales (insectes, oiseaux, mammif\u00E8res, reptiles, amphibiens, etc...). Ils sont aussi extr\u00EAmement pr\u00E9cieux pour d'autres organismes, comme les champignons, les plantes et les lichens. On estime qu'1/5 de la faune et de la flore de nos for\u00EAts ont besoin de l'habitat et de la nourriture offerts par le bois mort. Une grande diversit\u00E9 de types de bois mort (cat\u00E9gories de diam\u00E8tres, stades de d\u00E9composition, etc.) est essentielle \u00E0 l'accueil de l'ensemble du cort\u00E8ge saproxylique. La d\u00E9composition du bois, par les champignons lignicoles notamment, permet d'autre part de recycler la mati\u00E8re organique en nutriments essentiels \u00E0 la r\u00E9g\u00E9n\u00E9ration naturelle notamment dans les cas des r\u00E9sineux en montagne). Ce m\u00E9canisme entretient de fait la fertilit\u00E9 des sols forestiers.
+\section{Moyennes et variations}
+Le tableau \ref{BoisMortBis-{{x}}} pr\u00E9sente la moyenne obtenue pour le volume de bois mort ainsi que sa r\u00E9partition selon la taille et la position. Les moyennes sont accompagn\u00E9es du coefficient de variation\footnote{Le coefficient de variation (CV) est le rapport de l'\u00E9cart-type \u00E0 la moyenne. Plus la valeur du coefficient de variation est faible, plus les valeurs sont homog\u00E8nes et plus l'estimation est meilleure} et de la pr\u00E9cision\footnote{L'erreur relative, exprim\u00E9e en pourcentage, est li\u00E9e \u00E0 l'effort d'\u00E9chantillonnage. Plus il y a de placettes \u00E9chantillonn\u00E9es, plus la pr\u00E9cision est meilleure. La pr\u00E9cision souhait\u00E9e est, dans le cas de ce protocole, situ\u00E9e aux alentours de 10\% sur le volume vivant.} associ\u00E9e.\\
+
+<<BoisMortBis{{x}}, echo = FALSE, results = 'asis', fig.pos = 'h', comment = F, fig.subcap = "test", out.width = '.49\\linewidth'>>= 
+t <- filter(psdrfDispBM_, NumDisp == Choix & Cycle == ChoixCycle)
+
+t2 <- melt(t, id = c("NumDisp", "Cycle", "Disp", "NbrePlacettes", "PoidsPlacettes")) %>%
+  mutate(value = round(value, 1)) %>%
+  dcast(NumDisp + Cycle + Disp + NbrePlacettes ~ variable) %>%
+  mutate(IC_BMPinf = ifelse(!is.na(Er_BMPinf), 
+                                 paste0("[", 
+                                        round(BMPinf-Er_BMPinf*BMPinf/100, 1), 
+                                        "-", 
+                                        round(BMPinf+Er_BMPinf*BMPinf/100, 1), 
+                                        "]"), 
+                                 ""), 
+         IC_BMPsup = ifelse(!is.na(Er_BMPsup), 
+                          paste0("[", 
+                                 round(BMPsup-Er_BMPsup*BMPsup/100, 1), 
+                                 "-", 
+                                 round(BMPsup+Er_BMPsup*BMPsup/100, 1), 
+                                 "]"), 
+                          ""), 
+         IC_BMSinf = ifelse(!is.na(Er_BMSinf), 
+                          paste0("[", 
+                                 round(BMSinf-Er_BMSinf*BMSinf/100, 1), 
+                                 "-", 
+                                 round(BMSinf+Er_BMSinf*BMSinf/100, 1), 
+                                 "]"), 
+                          ""), 
+         IC_BMSsup = ifelse(!is.na(Er_BMSsup), 
+                          paste0("[", 
+                                 round(BMSsup-Er_BMSsup*BMSsup/100, 1), 
+                                 "-", 
+                                 round(BMSsup+Er_BMSsup*BMSsup/100, 1), 
+                                 "]"), 
+                          ""), 
+         IC_VhaBMT = ifelse(!is.na(Er_VhaBMT), 
+                          paste0("[", 
+                                 round(VhaBMT-Er_VhaBMT*VhaBMT/100, 1), 
+                                 "-", 
+                                 round(VhaBMT+Er_VhaBMT*VhaBMT/100, 1), 
+                                 "]"), 
+                          "")) %>%
+  replace(is.na(.), "") %>%
+  melt(id = c("NumDisp", "Cycle", "Disp", "NbrePlacettes")) %>%
+  mutate(stat = variable, 
+         variable = str_replace(variable, "CV_", ""), 
+         variable = str_replace(variable, "Er_", ""), 
+         variable = str_replace(variable, "IC_", ""), 
+         stat = str_replace(stat, "_BMPinf", ""), 
+         stat = str_replace(stat, "_BMPsup", ""), 
+         stat = str_replace(stat, "_BMSinf", ""), 
+         stat = str_replace(stat, "_BMSsup", ""), 
+         stat = str_replace(stat, "_VhaBMT", ""), 
+         stat = str_replace(stat, "BMPinf", "Moy"), 
+         stat = str_replace(stat, "BMPsup", "Moy"), 
+         stat = str_replace(stat, "BMSinf", "Moy"), 
+         stat = str_replace(stat, "BMSsup", "Moy"), 
+         stat = str_replace(stat, "VhaBMT", "Moy"), 
+         stat = factor(stat, levels = c("Moy", "CV", "Er", "IC"))) %>%
+  arrange(Cycle, variable, stat) %>%
+  dcast(NumDisp + Cycle + Disp + NbrePlacettes + stat ~ variable)
+t3 <- select(t2, Cycle, stat, BMPinf, BMPsup, BMSinf, BMSsup, VhaBMT, NbrePlacettes) %>%
+  mutate(stat = str_replace(stat, "Moy", "Moyenne"), # Mise en forme du tableau
+         stat = str_replace(stat, "CV", "Coefficient de variation"), 
+         stat = str_replace(stat, "Er", "Erreur relative (\\\\%)"), 
+         stat = str_replace(stat, "IC", "Intervalle de confiance"))
+
+t4 <- MultiRow2(t3, c(1, 8)) %>%
+  rename_("Volume au sol < 30 cm de diam" = "BMSinf", 
+          "Volume au sol > 30 cm de diam" = "BMSsup", 
+          "Volume sur pied < 30 cm de diam" = "BMPinf", 
+          "Volume sur pied > 30 cm de diam" = "BMPsup", 
+          "Volume total" = "VhaBMT", 
+          "Nombre de placettes" = "NbrePlacettes", 
+          " " = "stat")
+#  names(t4)[names(t4) %in% "NbrePlacettes"] <- "Nombre de placettes"
+#  names(t4)[names(t4) %in% "stat"] <- ""
+
+ListPos <- list()
+for (i in 1:(dim(t4)[1]-1)) {
+  ListPos[i] <- i
+}
+
+# print(xtable(t4, 
+#              caption = "Volume de bois mort (total et selon la taille et la position)\\\\ \\vspace{0.2cm}\\footnotesize{Les volumes sont en m\\up{3}/ha}", 
+#              caption.placement = "top", 
+#              digits = c(rep(0, 3), rep(1, 5), 0), 
+#              # align = c(rep("P{1.5cm}|", dim(t4)[2]), "P{1.5cm}"), #☺c("l|", "l|", "P{1cm}|", "P{1.5cm}|", "P{1.5cm}"), 
+#              align = c("|M{0.5cm}|", "M{0.8cm}|", "M{3.2cm}|", rep("M{1.5cm}|", 5), "M{1.2cm}|"), 
+#              label = paste0("BoisMortBis-", ChoixCycle)), 
+#       include.rownames = FALSE, 
+#       sanitize.text.function = function(x){return(x)}, 
+#       hline.after = c(-1, 0, dim(t4)[1]), 
+#       add.to.row = list(
+#         pos = ListPos, 
+#         command = rep("\\cline{3-7}", 3)), 
+#       # latex.environments = getOption("xtable.latex.environments", c("center")), 
+#       latex.environments = "center", 
+#       # center = "centering", 
+#       size = "\\footnotesize")
+
+@
+
+<<BoisMort{{x}}, echo = FALSE, results = 'asis', fig.pos = 'h', comment = F, fig.subcap = "test", out.width = '.49\\linewidth', eval = F, include = F>>= 
+tab <- psdrfDispBM_[psdrfDispBM_$NumDisp == Choix &
+                      psdrfDispBM_$Cycle == ChoixCycle, -match("Disp", names(psdrfDispBM_))]
+# Dec <- c(rep(0, 2), rep(1, 10))
+
+tab.m <- melt(tab, id = c("Cycle", "NbrePlacettes", "PoidsPlacettes"))
+tab.m$variable <- as.character(tab.m$variable)
+tab.m$Var1 <- str_sub(tab.m$variable, 1, str_locate(tab.m$variable, "_")[, 1]-1)
+tab.m$Var2 <- str_sub(tab.m$variable, str_locate(tab.m$variable, "_")[, 1]+1, -1)
+tab.m$Var1[is.na(tab.m$Var1)] <- "Moy"
+tab.m$Var2[is.na(tab.m$Var2)] <- as.character(tab.m$variable[is.na(tab.m$Var2)])
+tab.m$variable <- NULL
+tab.c <- dcast(tab.m, Cycle + NbrePlacettes + Var1 ~ Var2)
+tab.c <- tab.c[match(c("Moy", "CV", "Er"), tab.c$Var1), ]
+row.names(tab.c) <- tab.c$Var1
+row.names(tab.c)[match(c("Moy", "CV", "Er"), row.names(tab.c))] <- c("Moyenne", "Coeff Variation", "Erreur Relative (%)")
+tab.c$Var1 <- NULL
+tab.c <- tab.c[, c("Cycle", "VSinf", "VSsup", "VPinf", "VPsup", "VhaBMT", "NbrePlacettes")]
+# tab.c$VhaIFN <- NA # A modifier lorsqu'on disposera des tarifs IFN
+
+
+Dec <- matrix(c(rep(0, 2*dim(tab.c)[1]), rep(c(0, 1, 1), 5), rep(0, 3)), dim(tab.c)[1], dim(tab.c)[2]+1)
+
+names(tab) <- c("Cycle", "VSinf", "VSsup", "VPinf", "VPsup", "VT", "VSinf_er", "VSsup_er", "VPinf_er", "VPsup_er", "VT_er")
+
+print(
+  xtable(tab.c, 
+         caption = "Importance et type de bois mort.\\\\
+         VSinf = volume au sol inf\u00E9rieur \u00E0 30 cm; VSsup = volume au sol sup\u00E9rieur \u00E0 30 cm; VPinf = volume sur pied inf\u00E9rieur \u00E0 30 cm; VPsup = volume sur pied sup\u00E9rieur \u00E0 30 cm; VhaBMT = volume de bois mort total", 
+         digits = Dec, 
+         label = paste0("BoisMort-", ChoixCycle), 
+         align = c("l", rep("c", dim(tab.c)[2])), 
+         caption.placement = "top"), 
+  include.rownames = T, 
+  size = "\\footnotesize")
+# print("VSinf = volume au sol inf\u00E9rieur \u00E0 30cm, \\VSsup = volume au sol sup\u00E9rieur \u00E0 30cm, \\VPinf = volume sur pied inf\u00E9rieur \u00E0 30cm, \\VPsup = volume sur pied sup\u00E9rieur \u00E0 30cm \\VhaBMT = volume de bois mort total \\")
+@
+
+La figure \ref{fig:GraphBMT2{{x}}}\footnote{Ces figures (boites \u00E0 moustache) permettent d'observer la r\u00E9partition des donn\u00E9es, la position de la valeur m\u00E9diane et la dispersion des donn\u00E9es. Le rectangle correspond \u00E0 l'intervalle contenant la moiti\u00E9 des observations. Lorsqu'une observation se trouve au-del\u00E0 des valeurs adjacentes (les « moustaches »), elle peut \u00EAtre consid\u00E9r\u00E9e comme extr\u00EAme.} compl\u00E8te le tableau \ref{BoisMortBis-{{x}}} en illustrant la variabilit\u00E9 des donn\u00E9es.
+<<GraphBMT{{x}}, echo = FALSE, fig.pos = 'h', size = 'footnotesize', include = TRUE, fig.width = 8, fig.height = 8, fig.cap = "Variabilit\u00E9 des types de bois mort", error = F, comment = F, warning = F, message = F, include = F, eval = F>>= 
+# GraphBMT, 
+tab <- subset(psdrfPlaBM_, NumDisp == Choix & Cycle == ChoixCycle)
+# if (!all(tab$VSinf == 0)) {
+# ggplot() +
+#   geom_density(tab, mapping = aes(x = VSinf))
+#
+# # attention changement n\u00E9cessaire :
+# # ggplot(tab, aes(x = factor(0), y = VSinf)) + geom_violin(fill = "grey90") + labs(x = "VSinf", y = "") + MyTheme3 +
+# #   labs(x = "Densit\u00E9 de\nplacettes", y = "VSinf (m3/ha)")
+# }
+# if (!all(tab$VSsup == 0)) {
+#   ggplot() +
+#   geom_density(tab, mapping = aes(x = VSsup))
+#
+# # ggplot(tab, aes(x = factor(0), y = VSsup)) + geom_violin(fill = "grey90") + labs(x = "VSsup", y = "") + MyTheme3 +
+# #   labs(x = "Densit\u00E9 de\nplacettes", y = "VSsup (m3/ha)")
+# }
+# if (!all(tab$VPinf == 0)) {
+#   ggplot() +
+#   geom_density(tab, mapping = aes(x = VPinf))
+#
+# # ggplot(tab, aes(x = factor(0), y = VPinf)) + geom_violin(fill = "grey90") + labs(x = "VPinf", y = "") + MyTheme3 +
+# #   labs(x = "Densit\u00E9 de\nplacettes", y = "VPinf (m3/ha)")
+# }
+# if (!all(tab$VPsup == 0)) {
+#   ggplot() +
+#   geom_density(tab, mapping = aes(x = VPsup))
+#
+# # ggplot(tab, aes(x = factor(0), y = VPsup)) + geom_violin(fill = "grey90") + labs(x = "VPsup", y = "") + MyTheme3 +
+# #   labs(x = "Densit\u00E9 de\nplacettes", y = "VPsup (m3/ha)")
+# }
+# if (!all(tab$VhaBMT == 0)) {
+#   ggplot() +
+#   geom_density(tab, mapping = aes(x = VhaBMT)) + coord_flip()
+# # ggplot(tab, aes(x = factor(0), y = VhaBMT)) + geom_violin(fill = "grey90") + labs(x = "VhaBMT", y = "") + MyTheme3 +
+# #   labs(x = "Densit\u00E9 de\nplacettes", y = "VhaBMT (m3/ha)")
+# }
+if (sum(tab$VhaBMT, na.rm = T)!= 0) {
+  tab.m <- melt(tab, id = c("NumDisp", "NumPlac", "Cycle"))
+  ggplot() +
+    geom_density(tab.m, mapping = aes(value)) +
+    facet_wrap(~variable, nrow = 5)
+
+  }
+
+
+@
+
+<<GraphBMT2{{x}}, echo = FALSE, fig.pos = 'h', fig.pos = 'h', size = 'footnotesize', include = TRUE, fig.height = 2.5 , fig.cap = "Variabilit\u00E9 des types de bois mort", error = F, comment = F, warning = F, message = F, include = T, eval = T>>= 
+# GraphBMT2, 
+# , out.width = '.75\\linewidth'
+t <- filter(psdrfPlaBM_, NumDisp == Choix & Cycle == ChoixCycle) %>%
+  select(-NumPlac) %>%
+  melt(id = c("NumDisp", "Cycle"))
+
+tBMSinf <- filter(t, variable == "BMSinf") %>%
+  mutate(variable = "Volume\nau sol\ninf\u00E9rieur\n\u00E0 30 cm")
+tBMSsup <- filter(t, variable == "BMSsup") %>%
+  mutate(variable = "Volume\nau sol\nsup\u00E9rieur\n\u00E0 30 cm")
+tBMPinf <- filter(t, variable == "BMPinf") %>%
+  mutate(variable = "Volume\nsur pied\ninf\u00E9rieur\n\u00E0 30 cm")
+tBMPsup <- filter(t, variable == "BMPsup") %>%
+  mutate(variable = "Volume\nsur pied\nsup\u00E9rieur\n\u00E0 30 cm")
+tVhaBMT <- filter(t, variable == "VhaBMT") %>%
+  mutate(variable = "Volume\nde bois\nmort total")
+box <- function(table) {
+  ggplot() +
+    geom_boxplot(table, mapping = aes(variable, value)) +
+    scale_y_continuous(expand = c(0, 0), 
+                       limits = c(0, max(table$value, na.rm = T)+max(table$value, na.rm = T)*0.1), name = "(m3/ha)") +
+    theme_bw() +
+    theme(axis.title.x = element_blank(), 
+          axis.title.y = element_text(size = 11, colour = "navy"), 
+          axis.ticks.x = element_blank(), 
+          axis.line.x = element_blank(), 
+          axis.text.x = element_text(size = 10, colour = "springgreen4"), 
+          axis.text.y = element_text(size = 11, colour = "navy")) #blue
+}
+p1 <- box(tBMSinf)
+p2 <- box(tBMSsup)
+p3 <- box(tBMPinf)
+p4 <- box(tBMPsup)
+p5 <- box(tVhaBMT)
+grid.arrange(p1, p2, p3, p4, p5, widths = c(1, 1, 1, 1, 1))
+@
+\FloatBarrier
+\newpage
+\section{Structure}
+% \textbf{R\u00E9partition du bois mort par classe de diam\u00E8tre}\\
+\subsection{R\u00E9partition du bois mort par classe de diam\u00E8tre}
+
+La figure \ref{fig:HistBMClasse2{{x}}}  permet de visualiser la r\u00E9partition \u00T en absolu et en relatif \u00T du volume de bois mort par classe de diam\u00E8tre (espac\u00E9es chacune de 5 cm). On distingue ici les arbres morts au sol et morts sur pied.\\
+
+<<HistBMClasse2{{x}}, echo = F, size = 'footnotesize', fig.pos = 'h', fig.height = 4.5, fig.cap =  "R\u00E9partition des volumes de bois mort par classes de diam\u00E8tre">>= 
+# HistBMClasse2, 
+t <- filter(psdrfDispBM_EssenceClasse, NumDisp == Choix & Cycle == ChoixCycle) %>%
+  group_by(NumDisp, Disp, Cycle, Classe) %>%
+  summarise(VS = sum(BMSinf, BMSsup, na.rm = T), 
+            VP = sum(BMPinf, BMPsup, na.rm = T)) %>%
+  ungroup %>%
+  melt(id = c("NumDisp", "Disp", "Cycle", "Classe")) %>%
+  mutate(variable = factor(variable, levels = c("VS", "VP"))) %>%
+  group_by(NumDisp, Cycle, Classe) %>%
+  mutate(VhaTot = sum(value, na.rm = T)) %>%
+  ungroup()
+
+X <- max(t$Classe, na.rm = T)
+if (X <=  50) {
+  X = 50
+  Breaks = seq(10, 50, 10)
+} else {
+  Breaks = c(10, 30, seq(50, X, 20))
+}
+Y <- max(t$value, na.rm = T)
+p1 <- ggplot(t, aes(Classe, value, fill = variable)) +
+  geom_bar(stat = "identity", position = 'stack') +
+  labs(x = "Classes de diam\u00E8tre", y = "Volume \u00E0 l'hectare (m3/ha)") +
+  scale_x_continuous(limits = c(0, X+5), 
+                     expand = c(0, 0), 
+                     breaks = Breaks) +
+  scale_y_continuous(limits = c(0, Y*1.1), 
+                     expand = c(0, 0)) +
+#   scale_x_continuous(expand = c(0, 0)) +
+#   scale_y_continuous(expand = c(0, 0)) +
+  scale_fill_manual(name = "Type de \nbois mort", 
+                    label = c("Bois mort au sol", "Bois mort sur pied"), 
+                    values = c("deepskyblue3", "green3")) + #"lightseagreen", "limegreen"
+  guides(fill = guide_legend(reverse = T)) +
+  MyTheme + theme(legend.position = 'bottom')
+
+p2 <- ggplot(t, aes(Classe, value, fill = variable)) +
+  geom_bar(stat = "identity", position = 'fill') +
+  labs(x = "Classes de diam\u00E8tre", y = "Part du volume de bois") +
+  scale_x_continuous(limits = c(0, X+5), 
+                     expand = c(0, 0), 
+                     breaks = Breaks) +
+  scale_y_continuous(expand = c(0, 0), 
+                     labels = percent) +
+#   scale_x_continuous(expand = c(0, 0)) +
+  scale_fill_manual(name = "Type de \nbois mort", 
+                    label = c("Bois mort au sol", "Bois mort sur pied"), 
+                    values = c("deepskyblue3", "green3"), 
+                    guide = 'none') +
+  guides(fill = guide_legend(reverse = T)) +
+  MyTheme + theme(axis.text.y = element_text(angle = 90))
+
+mylegend <- g_legend(p1)
+
+grid.arrange(arrangeGrob(p1 + theme(legend.position = "none"), 
+                         p2 + theme(legend.position = "none"), 
+                         nrow = 2), 
+                   mylegend, nrow = 2, heights = c(9, 1))
+
+@
+% \clearpage
+\FloatBarrier
+% \vspace{5cm}
+La figure \ref{fig:BMPtypo{{x}}} s'int\u00E9resse uniquement au bois mort sur pied et permet de visualiser la r\u00E9partition \u00T en absolu et en relatif \u00T du volume, selon les 3 types de bois morts sur pied relev\u00E9s par le PSDRF  (types arbres\footnote{\underline{Type arbre :} c'est le cas des arbres qui viennent de d\u00E9p\u00E9rir, ou bien des arbres qui ont perdu une partie de leurs rameaux fins, mais pas de parties importantes de leur squelette.}, chandelles\footnote{\underline{Type chandelle :} il comprend les volis de hauteur sup\u00E9rieure \u00E0 1, 30 m, ainsi que les arbres ayant perdu une partie importante de leur squelette.} et souches\footnote{\underline{Type souche :} il comprend les volis de hauteur inf\u00E9rieure \u00E0 1, 30 m, ainsi que les souches non d\u00E9racin\u00E9es. Les souches sont \u00E9chantillonn\u00E9es quelle que soit leur hauteur.} ).
+
+<<BMPtypo{{x}}, echo = F, size = 'footnotesize', fig.pos = 'h', fig.height = 3.5, fig.cap =  "R\u00E9partition du bois mort sur pied par type.\\\\\\footnotesize{Arbre = arbre mort ayant conserv\u00E9 son squelette d'arbre vivant\\\\Souches = hauteur < 1, 30 m\\\\Chandelles = arbre mort n'ayant pas conserv\u00E9 son squelette + hauteur > 1, 30 m.}">>= 
+# BMPtypo, 
+tab <- filter(psdrfDispBMP_ClasseType, NumDisp == Choix & Cycle == ChoixCycle & !is.na(Type)) %>%
+  select(NumDisp, Disp, Classe, Type, Vha) %>%
+  merge(CodeTypoArbres, 
+        by.x = "Type", by.y = "Id", all.x = T) %>%
+  mutate(Descriptif = factor(Descriptif, levels = c("Souches", 
+                                                      "Souches d'origine anthropique", 
+                                                      "Souches d'origine naturelle", 
+                                                      "Chandelles", "Arbres"))) %>%
+  arrange(Descriptif) %>%
+  group_by(NumDisp, Classe) %>%
+  mutate(VhaTot = sum(Vha, na.rm = T), 
+         PartVha = Vha/VhaTot) %>%
+  ungroup()
+SumS <- round(sum(tab$Vha[tab$Descriptif %in% c("Souches", 
+                                                "Souches d'origine anthropique", 
+                                                "Souches d'origine naturelle")], na.rm = T), 1)
+SumA <- round(sum(tab$Vha[tab$Descriptif == "Arbres"], na.rm = T), 1)
+SumC <- round(sum(tab$Vha[tab$Descriptif == "Chandelles"], na.rm = T), 1)
+X <- max(tab$Classe, na.rm = T)
+if (X <=  50) {
+  X = 50
+  Breaks = seq(10, 50, 10)
+} else {
+  Breaks = c(10, 30, seq(50, X, 20))
+}
+Y <- max(tab$VhaTot, na.rm = T)
+
+p1 <- ggplot(tab, aes(x = Classe, y = Vha, fill = Descriptif)) +
+  geom_bar(stat = "identity", position = 'stack') +
+  annotate("text", label = paste0("Volume 'Arbres' total  = ", 
+                              SumA, 
+                              "m3/ha"), 
+           x = X*0.8, 
+           y = Y*0.9, 
+           vjust = -3.5, 
+           size = 2, 
+           col = "darkred") +
+annotate("text", label = paste0("Volume 'Chandelles' total  = ", 
+                              SumC, 
+                              "m3/ha"), 
+           x = X*0.8, 
+           y = Y*0.9, 
+           vjust = -1.5, 
+           size = 2, 
+           col = "darkred") +
+  annotate("text", label = paste0("Volume 'Souches' total  = ", 
+                              SumS, 
+                              "m3/ha"), 
+           x = X*0.8, 
+           y = Y*0.9, 
+           size = 2, 
+           col = "darkred") +
+  labs(x = "Classes de diam\u00E8tre", y = "Volume \u00E0 l'hectare (m3/ha)") +
+  scale_x_continuous(limits = c(0, X+5), 
+                     expand = c(0, 0), 
+                     breaks = Breaks) +
+  scale_y_continuous(limits = c(0, Y*1.1), 
+                     expand = c(0, 0)) +
+  guides(fill = guide_legend(reverse = T)) +
+  scale_fill_grey() +
+  MyTheme + theme(legend.direction = "horizontal")
+
+tab <- arrange(tab, Descriptif)
+Y <- max(tab$PartVha, na.rm = T)
+p2 <- ggplot(tab, aes(x = Classe, y = Vha, fill = Descriptif)) +
+  geom_bar(stat = "identity", position = 'fill') +
+  labs(x = "Classes de diam\u00E8tre", y = "Part du volume (%)") +
+  scale_x_continuous(limits = c(0, X+5), 
+                     expand = c(0, 0), 
+                     breaks = Breaks) +
+  scale_y_continuous(labels = percent, 
+                     # limits = c(0, 1), 
+                     expand = c(0, 0)) +
+  guides(fill = guide_legend(reverse = T)) +
+  scale_fill_grey() +
+  MyTheme
+
+mylegend <- g_legend(p1)
+
+grid.arrange(arrangeGrob(p1 + theme(legend.position = "none"), 
+                         p2 + theme(legend.position = "none"), 
+                         nrow = 1), 
+             mylegend, nrow = 2, heights = c(9, 1))
+@
+\FloatBarrier
+% \vspace{5cm}
+\newpage
+% \textbf{Ratio volume de bois mort / volume total}\\
+\subsection{Ratio volume de bois mort / volume total}
+
+Cet indicateur exprime une potentialit\u00E9 en fonction de la productivit\u00E9 du peuplement. On consid\u00E8re qu'au-del\u00E0 de 15\% en moyenne sur toutes les phases du cycle, on est dans des proportions proches des conditions naturelles.\\
+La figure \ref{fig:RatioBis{{x}}}  est une repr\u00E9sentation graphique du ratio. Elle  permet de visualiser la r\u00E9partition \u00T en absolu et en relatif \u00T du volume de bois mort et de bois vivant par classe de diam\u00E8tre (espac\u00E9es chacune de 5 cm).\\
+
+<<RatioBis{{x}}, echo = F, message = F, comment = NA, size = 'footnotesize', fig.pos = 'h', fig.height = 3.5, fig.cap =  "Importance relative du bois mort par classes de diam\u00E8tre.">>= 
+# RatioBis, 
+
+t <- filter(psdrfDispBM_EssenceClasse, NumDisp == Choix & Cycle == ChoixCycle) %>%
+  mutate(Vha = BMSinf+BMSsup+BMPinf+BMPsup) %>%
+  group_by(NumDisp, Disp, Classe) %>%
+  summarise(VhaBMT = sum(Vha, na.rm = T)) %>%
+  ungroup()
+
+t1 <- filter(psdrfDispTot_EssenceClasse, NumDisp == Choix & Cycle == ChoixCycle) %>%
+  select(NumDisp, Disp, Classe, Essence, Vha) %>%
+  group_by(NumDisp, Disp, Classe) %>%
+  summarise(Vha = sum(Vha, na.rm = T)) %>%
+  ungroup()
+
+t2 <- full_join(t, t1) %>%
+ replace(is.na(.), 0) %>%
+    ungroup()
+# Ratio = round(mean(t2$VhaBMT/(t2$Vha+t2$VhaBMT), na.rm = T), 3)
+# Mean  = round(mean(t2$VhaBMT, na.rm = T), 2)
+BMTot = round(sum(t2$VhaBMT, na.rm = T), 2)
+BTot = round(sum(t2$Vha+t2$VhaBMT, na.rm = T), 2)
+Ratio = round(BMTot/BTot, 3)
+t2 <- melt(t2, id = c("NumDisp", "Disp", "Classe")) %>%
+  mutate(value = ifelse(is.na(value), 0, value), 
+         variable = factor(variable, levels = c("VhaBMT", "Vha"))) %>%
+  arrange(variable)
+
+ # En absolu
+p1 <- ggplot() +
+  geom_bar(arrange(t2, variable), mapping = aes(Classe, value, fill = variable), #, colour = variable
+                 stat = 'identity', position = 'stack', alpha = 1) +
+  # geom_hline(yintercept = Mean, colour = "blue", linetype = 2, size = 0.5) +
+  scale_x_continuous(expand = c(0, 0), 
+                     limits = c(0, max(t2$Classe+5, na.rm = T)), 
+                     breaks = c(0, 10, 30, seq(50, max(t2$Classe, na.rm = T), 20)), 
+                     name = "Classes de diam\u00E8tre") +
+  scale_y_continuous(expand = c(0, 0), 
+                     limits = c(0, max(t2$value, na.rm = T)+5), 
+                     breaks = seq(0, max(t2$value, na.rm = T)+5, 10), 
+                     # labels = percent, 
+                     name = "Volume de bois (m3/ha)") +
+  scale_fill_manual(name = "Population", 
+                    values = c("limegreen", "palegoldenrod"), 
+                    labels = c("Bois mort", "Bois vivant")) +
+#   scale_colour_manual(name = "Population", 
+#                     values = c("gray60", "limegreen"), 
+#                     labels = c("Bois vivant", "Bois mort")) +
+  annotate("text", label = c(paste("Volume bois mort total = ", BMTot, "m3/ha"), 
+                             # paste("Volume bois mort moyen = ", Mean, "m3/ha"), 
+                            paste("Volume bois total = ", BTot, "m3/ha")), 
+           x = rep(0.5*(max(t2$Classe, na.rm = T)+5), 2), #3
+           y = c(max(t2$value, na.rm = T), 
+                 # Mean, 
+                 max(t2$value, na.rm = T)), 
+           vjust = c(-1.5, 
+                   # -0.7, 
+                   0), 
+           size = 2.5, fontface = 'plain', color = "navyblue") +
+  MyTheme + theme(legend.direction = "horizontal")
+ # En relatif
+p2 <- ggplot() +
+  geom_bar(t2, mapping = aes(Classe, value, fill = variable), 
+                 stat = 'identity', position = 'fill') +
+  geom_hline(yintercept = Ratio, colour = "blue", linetype = 2, size = 0.5) +
+  scale_x_continuous(expand = c(0, 0), 
+                     limits = c(0, max(t2$Classe, na.rm = T)+5), 
+                     breaks = c(0, 10, 30, seq(50, max(t2$Classe, na.rm = T), 20)), 
+                     name = "Classes de diam\u00E8tre") +
+  scale_y_continuous(expand = c(0, 0), 
+                     # limits = c(-1, 3), 
+                     breaks = seq(0, 1, 0.2), 
+                     labels = percent, 
+                     name = "Part du volume total") +
+  scale_fill_manual(name = "Population", 
+                    values = c("limegreen", "palegoldenrod"), 
+                    labels = c("Bois mort", "Bois vivant")) +
+  annotate("text", label = paste("ratio bois mort / bois total = ", Ratio*100, "%"), 
+           x = 0.5*(max(t2$Classe, na.rm = T)+5), y = Ratio, 
+           vjust = -0.7, size = 2.5, fontface = 'plain', color = "navyblue") +
+  MyTheme
+
+mylegend <- g_legend(p1)
+
+grid.arrange(arrangeGrob(p1 + theme(legend.position = "none"), 
+                         p2 + theme(legend.position = "none"), 
+                         nrow = 1), 
+             mylegend, nrow = 2, heights = c(9, 1))
+# print(getwd())
+@
+\FloatBarrier
+% \vspace{5cm}
+% \textbf{Diversit\u00E9 des stades de d\u00E9composition (pourriture et \u00E9corce) par types de bois mort}\\
+
+<<Test_Stades{{x}}, echo = F, results = 'asis', cache = F, eval = T, include = F>>= 
+# BMStades2, 
+t <- filter(psdrfDispBM_StadeDStadeE, 
+                   NumDisp == Choix &
+                     !is.na(StadeD) &
+                     Cycle == ChoixCycle)
+Eval_Stades <- ifelse(dim(t)[1] == 0, 
+                      F, T)
+@
+\EditIf{\Sexpr{dim(t)[1]}}{0}{}{
+\subsection{Diversit\u00E9 des stades de d\u00E9composition (pourriture et \u00E9corce) par types de bois mort}
+
+En plus de l'essence et du diam\u00E8tre du bois mort, de nombreuses esp\u00E8ces saproxyliques sont particuli\u00E8rement sensibles au stade de d\u00E9composition. On rencontre en effet des cort\u00E8ges tr\u00E8s diff\u00E9rents selon les cas de figure (notamment chez les champignons lignicoles). L'application du PSDRF pr\u00E9voit de relever cette information selon les classes suivantes
+
+\begin{table}[ht]
+\centering
+{\footnotesize
+  \begin{tabular}{cc}
+  \hline
+Pourriture & Ecorce\\
+\hline
+1. Dur ou non alt\u00E9r\u00E9 & 1. Pr\u00E9sente sur tout le billon\\
+2. Pourriture <1/4 du diam\u00E8tre & 2. Pr\u00E9sente sur plus de 50\% de la surface\\
+3. Pourriture entre 1/4 et 1/2 du diam\u00E8tre & 3. Pr\u00E9sente sur moins de 50\% de la surface\\
+4. Pourriture entre 1/2 et 3/4 du diam\u00E8tre & 4. Absente du billon\\
+5. Pourriture sup\u00E9rieure \u00E0 3/4. & \\
+\hline
+  \end{tabular}
+\caption{Codification des stades de d\u00E9composition (pourriture et \u00E9corce)}
+\label{TabCodeStade}
+}
+\end{table}
+\FloatBarrier
+% \vspace{5cm}
+La figure \ref{BMStades2{{x}}}  permet de visualiser la distribution du volume de bois mort selon la taille et la position par paires de stades de d\u00E9composition (pourriture et \u00E9corce)
+
+\begin{figure}[h]
+{\centering
+<<BMStades2{{x}}, echo = F, fig.pos = 'h', fig.height = 4, fig.cap =  NULL, fig.subcap = c('one plot', 'the other one', 'the other one', 'the other one'), results = 'asis', cache = F, eval = Eval_Stades, include = F>>= 
+# BMStades2, 
+t <- filter(psdrfDispBM_StadeDStadeE, 
+                   NumDisp == Choix &
+                     !is.na(StadeD) &
+                     Cycle == ChoixCycle) %>%
+  select(NumDisp, Cycle, StadeD, StadeE, BMSinf, BMSsup, BMPinf, BMPsup) %>%
+  melt(id = c("NumDisp", "Cycle", "StadeD", "StadeE"), 
+       variable.name = "Type", value.name = "Vha") %>%
+  group_by(NumDisp, Cycle, Type) %>%
+mutate(VhaTot = sum(Vha, na.rm = T), 
+         taux = Vha/VhaTot*100, 
+         StadeD = as.numeric(StadeD), 
+         StadeE = as.numeric(StadeE)) %>%
+  ungroup()
+tempBM <- data.frame(Type = c("BMSinf", "BMSsup", "BMPinf", "BMPsup"), 
+                     Col = c("deepskyblue4", "navyblue", "forestgreen", "darkgreen"), 
+                     Name = c("de bois\nmort au\nsol < 30 cm\nde Diam (%)", 
+                            "de bois\nmort au\nsol > 30 cm\nde Diam (%)", 
+                            "de bois\nmort sur\npied < 30 cm\nde Diam (%)", 
+                            "de bois\nmort sur\npied < 30 cm\nde Diam (%)"), 
+                     stringsAsFactors = F)
+# PaletteBM        <- c("deepskyblue4", "navyblue", "forestgreen", "darkgreen")
+# names(PaletteBM) <- c("BMSinf", "BMSsup", "BMPinf", "BMPsup")
+
+# if (dim(t)[1] > 0) {
+#   cat("La figure \\ref{BMStades2{{x}}}  permet de visualiser la distribution du volume de bois mort selon la taille et la position par paires de stades de d\\u00E9composition (pourriture et \\u00E9corce)")
+plotBM <- function(data, type) {
+  p <- ggplot() +
+  geom_tile(filter(data, Type == type), 
+            mapping = aes(StadeD, StadeE, fill = taux), colour = "black") +
+  scale_fill_gradient(name = paste0("Part du \nvolume"), 
+                      low = "white", high = tempBM$Col[match(type, tempBM$Type)], 
+                      limits = c(0, 100), 
+                      breaks = c(0, 25, 50, 75, 100)) +
+    labs(x = "Stade de pourriture", 
+                      y = "Stade \u00E9corce") +
+    scale_x_continuous(expand = c(0, 0), 
+                     limits = c(0.5, 5.5), 
+                     breaks = seq(1, 5), 
+                     minor_breaks = seq(0.5, 5.5, 0.1)) +
+    scale_y_continuous(expand = c(0, 0), 
+                     limits = c(0.5, 4.5), 
+                     breaks = seq(1, 4), 
+                     minor_breaks = seq(0.5, 4.5, 0.1)) +
+  # guides(fill = guide_legend(title = "Importance relative")) +
+    MyTheme2 +
+  theme(panel.grid.major = element_line(colour = "gray"), 
+        panel.grid.minor = element_line(colour = "gray"), 
+#         panel.grid = element_line(), 
+#         panel.grid = element_line(), 
+        panel.background = element_rect(fill = "white"), 
+# legend.key = element_rect(col = "gray"), 
+        legend.key.height = unit(0.5, "cm"), 
+        legend.key.width = unit(0.5, "cm"))
+} #facet_wrap(~Type, nrow = 2, ncol = 2)
+p1 <- plotBM(t, "BMSinf")
+p2 <- plotBM(t, "BMSsup")
+p3 <- plotBM(t, "BMPinf")
+p4 <- plotBM(t, "BMPsup")
+
+p1
+p2
+p3
+p4
+setwd(repPSDRF)
+# } else {cat("")}
+@
+% \subfloat[Bois mort au sol < 30 cm\label{fig:BMStades2{{x}}}]{\includegraphics[width = .49\linewidth]{\Sexpr{paste0(repFigures, "Cycle", ChoixCycle, "/BMStades2{{x}}-1")}}}
+% \subfloat[Bois mort au sol > 30 cm\label{fig:BMStades2{{x}}}]{\includegraphics[width = .49\linewidth]{\Sexpr{paste0(repFigures, "Cycle", ChoixCycle, "/BMStades2{{x}}-2")}}}\\ %#\vspace{0.5cm}
+% \subfloat[Bois mort sur pied < 30 cm\label{fig:BMStades2{{x}}}]{\includegraphics[width = .49\linewidth]{\Sexpr{paste0(repFigures, "Cycle", ChoixCycle, "/BMStades2{{x}}-3")}}}
+% \subfloat[Bois mort sur pied > 30 cm\label{fig:BMStades2{{x}}}]{\includegraphics[width = .49\linewidth]{\Sexpr{paste0(repFigures, "Cycle", ChoixCycle, "/BMStades2{{x}}-4")}}}
+% }
+
+\subfloat[Bois mort au sol < 30 cm\label{fig:BMStades2{{x}}}]{\includegraphics[width = .49\linewidth]{\Sexpr{paste0("Figures/Cycle", ChoixCycle, gsub(".", "_", "/BMStades2{{x}}-1", fixed = T))}}}
+\subfloat[Bois mort au sol > 30 cm\label{fig:BMStades2{{x}}}]{\includegraphics[width = .49\linewidth]{\Sexpr{paste0("Figures/Cycle", ChoixCycle, gsub(".", "_", "/BMStades2{{x}}-2", fixed = T))}}}\\ %#\vspace{0.5cm}
+\subfloat[Bois mort sur pied < 30 cm\label{fig:BMStades2{{x}}}]{\includegraphics[width = .49\linewidth]{\Sexpr{paste0("Figures/Cycle", ChoixCycle, gsub(".", "_", "/BMStades2{{x}}-3", fixed = T))}}}
+\subfloat[Bois mort sur pied > 30 cm\label{fig:BMStades2{{x}}}]{\includegraphics[width = .49\linewidth]{\Sexpr{paste0("Figures/Cycle", ChoixCycle, gsub(".", "_", "/BMStades2{{x}}-4", fixed = T))}}}
+}
+\caption[Distribution des volumes de bois mort par stades de pourriture et par stades \u00E9corce]{Distribution des volumes de bois mort par stades de pourriture et par stades \u00E9corce}%\label{fig:BMStades2}
+\label{BMStades2{{x}}}
+\end{figure}
+
+\FloatBarrier
+% \vspace{5cm}
+La figure \ref{fig:BMStades3{{x}}} permet de visualiser la distribution du volume de bois mort par paires de stades de d\u00E9composition (pourriture et \u00E9corce), sans distinction de taille ou de position.
+<<BMStades3{{x}}, echo = F, fig.pos = 'ht', fig.height = 2.5, fig.cap =  "R\u00E9partition du volume de bois mort total par stades de pourriture et par stades \u00E9corce", eval = Eval_Stades>>= 
+# BMStades3, 
+# print(paste0(repFigures, "Cycle", ChoixCycle, "/BMStades2{{x}}-1"))
+# tk_messageBox(type = "ok", 
+#               message = Eval_Stades)
+t <- filter(psdrfDispBM_StadeDStadeE, 
+                   NumDisp == Choix &
+                     !is.na(StadeD) &
+                     Cycle == ChoixCycle) %>%
+  select(NumDisp, Cycle, StadeD, StadeE, BMSinf, BMSsup, BMPinf, BMPsup) %>%
+  melt(id = c("NumDisp", "Cycle", "StadeD", "StadeE"), 
+       variable.name = "Type", value.name = "Vha") %>%
+# t <- filter(psdrfDispBM_StadeDStadeE, NumDisp == Choix & !is.na(Type)) %>%
+  group_by(NumDisp, Cycle, StadeD, StadeE) %>%
+  summarise(Vha = sum(Vha, na.rm = T)) %>%
+  ungroup() %>%
+  group_by(NumDisp, Cycle) %>%
+  mutate(VhaTot = sum(Vha, na.rm = T), 
+         taux = Vha/VhaTot*100, 
+         StadeD = as.numeric(StadeD), 
+         StadeE = as.numeric(StadeE)) %>%
+  ungroup()
+
+
+ggplot() +
+  geom_tile(t, 
+            mapping = aes(StadeD, StadeE, fill = taux), colour = "black") +
+  scale_fill_gradient(name = "Part du volume\nde bois mort total (%) ", 
+                      low = "ghostwhite", high = "black", 
+                      limits = c(0, 100), 
+                      breaks = c(0, 25, 50, 75, 100)) +
+  scale_x_continuous(expand = c(0, 0), 
+                     limits = c(0.5, 5.5), 
+                     breaks = seq(1, 5), 
+                     minor_breaks = seq(0.5, 5.5, 0.1)) +
+  scale_y_continuous(expand = c(0, 0), 
+                     limits = c(0.5, 4.5), 
+                     breaks = seq(1, 4), 
+                     minor_breaks = seq(0.5, 4.5, 0.1)) +
+  labs(x = "Stade de pourriture", 
+       y = "Stade \u00E9corce") +
+  theme(axis.text.x  = element_text(size = 9, angle = 0, hjust = 1), 
+        axis.text.y  = element_text(size = 9), 
+        legend.text = element_text(size = 8), 
+        legend.title = element_text(size = 9, face = 'plain'), 
+        # panel.grid = element_blank(), 
+        panel.grid.major = element_line(colour = "gray"), 
+        panel.grid.minor = element_line(colour = "gray"), 
+        panel.background = element_rect(fill = "white"))
+
+
+@
+} % pour commande EditIf
+
+\clearpage
+\FloatBarrier
+% \vspace{5cm}
+% \newpage
+
+<<Preparation_CompositionBM{{x}}, echo = F, message = F >>= 
+t <- filter(psdrfDispBM_Essence, NumDisp == Choix & Cycle == ChoixCycle & !is.na(Essence)) %>%
+  select(NumDisp, Cycle, Essence, BMSinf, BMSsup, BMPinf, BMPsup) %>%
+  melt(id = c("NumDisp", "Cycle", "Essence"), 
+       variable.name = "Type", value.name = "Vha") %>%
+  left_join(CodeEssence)
+ListEss_BM <- unique(t$Nom)
+@
+
+\section{Composition}
+Sur les \Sexpr{length(unique(ListEss[, "Nom"]))} esp\u00E8ces \u00E9chantillonn\u00E9es au total sur le dispositif, \Sexpr{length(ListEss_BM)} pr\u00E9sentent des signes de mortalit\u00E9. La figure \ref{fig:DiversiteBoisMort{{x}}} donne une  image  de la r\u00E9partition du volume de bois mort repr\u00E9sent\u00E9 par les diff\u00E9rentes essences selon la taille et la position.
+
+<<PreparationDiversiteBoisMort{{x}}, echo = F, comment = NA, message = F>>= 
+t <- filter(psdrfDispBM_Essence, NumDisp == Choix & Cycle == ChoixCycle & !is.na(Essence)) %>%
+  select(NumDisp, Cycle, Essence, BMSinf, BMSsup, BMPinf, BMPsup) %>%
+  melt(id = c("NumDisp", "Cycle", "Essence"), 
+       variable.name = "Type", value.name = "Vha") %>%
+  left_join(CodeEssence)
+
+Levels1 <- sort(unique(t$Nom))
+Levels2 <- c("BMSinf", "BMSsup", "BMPinf", "BMPsup")
+
+df_Scales <- data.frame(Nb_Essences = seq(0, 40), 
+                        Classe_Essence = sort(c(rep(c(1, seq(5, 35, 5)), 5), 35)), 
+                        Height_Essence = c(sort(rep(seq(1, 8), 5)), 8)) %>% 
+  mutate(Height_Essence = ifelse(Height_Essence == 1 | Height_Essence == 2, 3, Height_Essence))
+Param_Essence <- df_Scales$Height_Essence[match(length(Levels1), df_Scales$Nb_Essences)]
+if (is.na(Param_Essence)) {
+  Param_Essence <- 8
+}
+@
+
+<<DiversiteBoisMort{{x}}, echo = F, fig.pos = 'ht', comment = NA, message = F, fig.cap = "R\u00E9partition des volumes de bois mort par essence (m3/ha)", fig.height = Param_Essence, fig.width = "\\textwidth">>= 
+# DiversiteBoisMort, 
+
+# Voir préparation du chunk ci-dessus
+# tk_messageBox(type = "ok", 
+#               message = "DiversiteBoisMort")
+t <- mutate(t, Nom = match(Nom, Levels1), 
+            Type = match(Type, Levels2)) %>%
+
+  select(NumDisp, Cycle, Type, Nom, Vha) %>%
+  group_by(Type) %>%
+  mutate(rescale = rescale(Vha), 
+         taux = Vha/sum(Vha, na.rm = T)*100, 
+         Vha = ifelse(Vha<0.1, round(Vha, 3), round(Vha, 1))) %>%
+  ungroup()
+
+ggplot(t, aes(Type, Nom)) +
+  geom_tile(aes(fill = taux), colour = "black") +
+  # ggplot2::geom_text(aes(Type, Nom, label = paste0(round(Vha, 3), " tiges/ha")), size = 2) + non m3/ha !!
+  ggplot2::geom_text(aes(Type, Nom, label = round(Vha, 3)), size = 2.5) +
+  scale_fill_gradient(name = "Part du \nvolume (%)", low = "white", high = "darkgreen", 
+                      limits = c(0, 100), 
+                      breaks = c(0, 25, 50, 75, 100)) +
+  scale_x_continuous(expand = c(0, 0), 
+                     breaks = seq(1, 4), 
+                     limits = c(0.5, 4.5), 
+                     minor_breaks = seq(0.5, 4.5, 0.1), 
+                     label = c("Bois Mort au sol \n< 30 cm de Diam", 
+                             "Bois Mort au sol \n> 30 cm de Diam", 
+                             "Bois Mort sur pied \n< 30 cm de Diam", 
+                             "Bois Mort sur pied \n> 30 cm de Diam")) +
+  scale_y_continuous(expand = c(0, 0), 
+                     limits = c(0.5, max(t$Nom, na.rm = T)+0.5), 
+                     breaks = seq(1, max(t$Nom, na.rm = T)), 
+                     minor_breaks = seq(0.5, max(t$Nom, na.rm = T)+0.5, 0.1), 
+                     label = Levels1) +
+  labs(x = NULL, y = NULL) + MyTheme +
+  theme(axis.text.x  = element_text(size = 9, angle = 45, hjust = 1), 
+        axis.text.y  = element_text(size = 9), 
+        legend.text = element_text(size = 8), 
+        legend.title = element_text(size = 9, face = 'plain'), 
+        panel.grid.major = element_line(colour = "gray"), 
+        panel.grid.minor = element_line(colour = "gray"), 
+        panel.background = element_rect(fill = "white"))
+
+@
+\FloatBarrier
+% \clearpage
+% \vspace{5cm}
+La figure \ref{fig:CompoBoisMort{{x}}} illustre la part relative des  diff\u00E9rentes essences relev\u00E9es en volume et selon un regroupement op\u00E9r\u00E9 et pr\u00E9cis\u00E9 dans le tableau \ref{EssReg} en annexe \ref{Regroupement}.
+
+% R\u00E9f\u00E9rence aux regroupements\\footnotesize{\ref{Regroupement}}
+<<CompoBoisMort{{x}}, echo = F, message = F, fig.height = 4, fig.cap = "R\u00E9partition du volume de bois mort entre les diff\u00E9rentes essences relev\u00E9es.", fig.pos = 'h'>>= 
+# CompoBoisMort, 
+# tk_messageBox(type = "ok", 
+#               message = "CompoBoisMort")
+# t <- filter(psdrfDispBM_EssenceClasse, NumDisp == Choix) %>%
+  t <- filter(psdrfDispBM_EssRegClasse, NumDisp == Choix) %>%
+  # left_join(CodeEssence) %>%
+  # group_by(NumDisp, Disp, Cycle, EssReg) %>%
+  group_by(EssReg) %>%
+  summarise(Vha = sum(BMSinf, BMSsup, BMPinf, BMPsup, na.rm = T)) %>%
+  ungroup() %>%
+  melt(id = "EssReg") %>%
+  group_by(variable) %>%
+  mutate(Tot = sum(value, na.rm = T), 
+         Ratio = value/Tot, 
+         RatioCum = cumsum(value/Tot)) %>%
+  ungroup() %>%
+  arrange(variable)
+
+ggplot() +
+  geom_bar(t, mapping = aes(variable, y = value, fill = EssReg), 
+           stat = "identity", position = "fill", width = 1) +
+  coord_polar(theta = "y") +
+  ggplot2::geom_text(t, mapping = aes(x = 1, 
+                           y = round(RatioCum-Ratio/2, 3), 
+                           label = ifelse(Ratio > 0.1, 
+                                          paste0(round(value, 1), " m3/ha"), 
+                                          "")), 
+            size = 2.5, alpha = 1, colour = "black") +
+  scale_x_discrete("") +
+  scale_y_continuous(name = "Part relative des essences", labels = percent) +
+  # scale_fill_discrete("Essences Regroup\u00E9es") +
+  scale_fill_manual("Essences Regroup\u00E9es :", values = Palette_EssReg) +
+  guides(fill = guide_legend(ncol = ifelse(length(unique(t$EssReg))>10, 2, 1), bycol = T)) +
+  theme_bw() + theme(title = element_text(face = 'plain'), 
+    axis.text.y  = element_blank(), 
+    axis.text.x = element_text(size = 6), 
+    axis.ticks = element_blank(), 
+    axis.title.x = element_text(face = 'plain'), 
+    legend.text = element_text(size = 7), 
+    # legend.title = element_text(size = 9, face = 'plain'), 
+    legend.position = "right", 
+    strip.text = element_text(size = 7, colour = "white"), 
+    legend.title = element_text(size = 8), 
+    plot.margin = unit(c(0.1, 0.1, 0.1, 0.1), "cm"), 
+    panel.grid.major = element_blank(), 
+    panel.border = element_blank(), 
+    strip.background = element_rect(fill = "forestgreen", colour = "black"))
+
+@
+\FloatBarrier
+% \vspace{5cm}
+% \section{Composition et structure}
+% La figure xx  pr\u00E9cise la figure pr\u00E9c\u00E9dente en introduisant la notion de structure du peuplement. Ainsi, on visualise la distribution du volume des essences relev\u00E9es dans le bois mort (regroupement pr\u00E9cis\u00E9 en annexe \ref{Regroupement}) dans les diff\u00E9rentes cat\u00E9gories de diam\u00E8tre.
+%' <<>>= 
+%'
+%' if (is.element(Choix, unique(psdrfDispTot_EssRegParCat$NumDisp))) {
+%' tab <- subset(psdrfDispFpied_EssRegParCat, NumDisp == Choix & !is.na(Cat))
+%' # tab$EssRegPar <- factor(tab$EssRegPar, levels = Niveaux)
+%' names(tab)[7:10] <- c("Vha", "VhaIFN", "Gha", "Nha")
+%' p1 <- ggplot(tab, aes(Cat, Nha, fill = EssRegPar)) +
+%'   geom_bar(stat = "identity", position = "stack") +
+%'   labs(x = NULL, y = "Densit\u00E9 de tiges (tiges/ha)") +
+%'   scale_fill_manual("Essences Regroup\u00E9es", values = Palette) +
+%'   guides(fill = guide_legend(nrow = 1, byrow = TRUE)) +
+%'   MyTheme +
+%'   theme(legend.position = "bottom")
+%'   # scale_fill_discrete("Essences Regroup\u00E9es")
+%' p2 <- ggplot(tab, aes(Cat, Nha, fill = EssRegPar)) +
+%'   geom_bar(stat = "identity", position = "fill") +
+%' 	labs(x = NULL, y = "Part de la densit\u00E9 de tiges (%)") +
+%'   theme_bw() + theme(legend.position = "none", 
+%'                      axis.title = element_text(size = 10)) +
+%'   scale_y_continuous(labels = percent) +
+%'   scale_fill_manual("Essences Regroup\u00E9es", values = Palette)
+%'
+%' p3 <- ggplot(tab, aes(Cat, Vha, fill = EssRegPar)) +
+%'   geom_bar(stat = "identity", position = "stack") +
+%'   scale_fill_manual("Essences Regroup\u00E9es", values = Palette) +
+%'   guides(fill = FALSE) +
+%'   labs(x = "Cat\u00E9gories de diam\u00E8tre", y = "Volume \u00E0 l'hectare (m3/ha)") +
+%'   theme_bw() + theme(axis.title = element_text(size = 10))
+%' p4 <- ggplot(tab, aes(Cat, Vha, fill = EssRegPar)) +
+%'   geom_bar(stat = "identity", position = "fill") +
+%'   labs(x = "Cat\u00E9gories de diam\u00E8tre", y = "Part du volume (%)") +
+%'   scale_fill_manual("Essences Regroup\u00E9es", values = Palette) +
+%'   theme_bw() + theme(axis.title = element_text(size = 10)) +
+%'   scale_y_continuous(labels = percent)
+%' # grid.arrange(p1, p2, p3, p4, ncol = 2)
+%'
+%' mylegend <- g_legend(p1)
+%'
+%' grid.arrange(arrangeGrob(p1 + theme(legend.position = "none"), 
+%'                          p2 + theme(legend.position = "none"), 
+%'                          # nrow = 1, widths = c(0.4, 0.6), 
+%'              p3 + theme(legend.position = "none"), 
+%'                          p4 + theme(legend.position = "none")), 
+%'                          # nrow = 2, widths = c(0.4, 0.6)), 
+%'              mylegend, nrow = 3, heights = c(20, 1, 1))
+%' }
+%' @
+
+% \clearpage
+% \FloatBarrier
+% \section{Diversit\u00E9 des stades de d\u00E9composition par types de bois mort}
+
+% La figure \ref{fig:BMStades2} quantifie le volume \u00E0 l'hectare de bois mort, par type de bois mort et par stade de d\u00E9composition ou de duret\u00E9.
+
+<<BMStades{{x}}, echo = F, fig.pos = 'h', fig.width = 3.5, fig.height = 3, fig.cap =  "Diversit\u00E9 des stades de d\u00E9composition par types de bois mort.\\\\BMinf = bois mort au sol inf\u00E9rieur \u00E0 30cm; BMSsup = bois mort au sol sup\u00E9rieur \u00E0 30cm; BMPinf = bois mort sur pied inf\u00E9rieur \u00E0 30cm; BMPsup = bois mort sur pied sup\u00E9rieur \u00E0 30cm", fig.subcap = c("Stade de duret\u00E9", "Stade d'\u00E9corce", out.width = '.49\\linewidth', out.extra = 'scale = 1'), include = F, eval = F>>= 
+# BMStades, 
+tab <- subset(psdrfDispBM_StadeD, NumDisp == Choix & Cycle == ChoixCycle)
+tab <- tab[!is.na(tab$Type), ]
+
+ggplot(tab, aes(x = Type, y = Vha, fill = StadeD)) +
+  geom_bar(stat = "identity", position = 'stack') +
+  MyTheme2 + theme(axis.text.x = element_text(angle = 90, hjust = 1)) +
+  labs(y = "Volume \u00E0 l'hectare (m3/ha)") +
+  scale_x_discrete() +
+  guides(fill = guide_legend("Stade de \npourriture", 
+                           reverse = T))
+
+
+tab <- subset(psdrfDispBM_StadeE, NumDisp == Choix & Cycle == ChoixCycle)
+tab <- tab[!is.na(tab$Type), ]
+ggplot(tab, aes(x = Type, y = Vha, fill = StadeE)) +
+  geom_bar(stat = "identity", position = 'stack') +
+  MyTheme2 + theme(axis.text.x = element_text(angle = 90, hjust = 1)) +
+  labs(y = "Volume \u00E0 l'hectare (m3/ha)") +
+  guides(fill = guide_legend("Stade \n\u00E9corce", 
+                           reverse = T))
+@
+
+\EditIf{\Sexpr{Eval_PSDRFMA}}{TRUE}{
+\subsection{Orientation des billons de bois mort de diamètre > 30 cm}
+La figure \ref{fig:Orientation_futs{{x}}} offre un aperçu de l'orientation des gros billons de bois morts (Diam > 30cm) inventoriés, par rapport à leur souche. Elle reflète les conditions de chute des billons de bois mort qui peuvent être liées aux conditions de croissance des arbres (anéomtropie, héliotropie, obstacle physique à la croissance, etc.) mais aussi aux conditions environnementales au moment de la chute de l'arbre ou du billon (tempête, etc.).
+<<Orientation_futs{{x}}, echo = F, fig.height = 3.5, fig.pos = 'h', fig.cap =  "Orientation des f\u00FBts de bois mort (de diamètre >  30 cm) par rapport à leur souche", eval = Eval_PSDRFMA, include = Eval_PSDRFMA>>= 
+
+df <- filter(BMSsup30, 
+             NumDisp == Choix & Cycle == ChoixCycle &
+               !is.na(Orientation)) %>% 
+  select(NumDisp, NumPlac, Cycle, Orientation) %>% 
+  mutate(Orientation = floor(Orientation/50+0.5)*50, 
+         Orientation = ifelse(Orientation == 400, 
+                            0, Orientation)) %>% 
+  group_by(Orientation) %>% 
+  summarize(Nbre = length(NumDisp)) %>% 
+  ungroup() %>% 
+  # mutate(Total = sum(Nbre), 
+  #        Freq = round(Nbre/Total*100, 0)) %>% 
+  mutate(Freq = Nbre) %>% 
+  select(Orientation, Freq)
+Max_VAL = ceiling(max(df$Freq)/10+0.5)*10
+Az_ALIBI <- expand.grid(Freq = c(0, Max_VAL), 
+                        Orientation = seq(0, 350, 50), 
+                        stringsAsFactors = F)
+df2 <- rbind(Az_ALIBI, 
+                 df) %>% 
+  filter(!is.na(Orientation)) %>% 
+  melt(id = "Orientation") %>% 
+  mutate(variable = as.character(variable), 
+         variable = ifelse(value == 0, 
+                         "Freq_Min", 
+                         variable), 
+         variable = ifelse(value == Max_VAL, 
+                         "Freq_Max", 
+                         variable), 
+         
+         Orientation = factor(Orientation, 
+                            levels = c(0, seq(350, 50, length.out = 7)))) %>% 
+  dcast(variable ~ Orientation) %>% 
+  mutate(variable = factor(variable, 
+                         levels = c("Freq_Max", "Freq_Min", "Freq"))) %>% 
+  arrange(variable) %>% 
+  mutate(variable = NULL)
+
+# ggplot() +
+#   geom_density(df, 
+#             mapping = aes(x = "", y = Orientation), 
+#             stat = "density", position = identity) +
+#   coord_polar(theta = "y")
+  
+Azimut_DF <- data.frame(Az = as.character(c(0, seq(350, 50, by = -50))), 
+                        Label = c("N", "NO", "O", "SO", "S", "SE", "E", "NE"), 
+                        stringsAsFactors = F)
+
+Titre = "Orientation des billons > 30 cm"
+
+par(mar = c(0, 0, 1, 0), family = "Times", cex.main = 1, fig = c(0, 1, 0, 1), mgp = c(5, 5, 5))
+radarchart(df2, axistype = 1, 
+           pty = 32, pcol = "black", 
+           plty = 1, pdensity = 50, plwd = 0.3, pfcol = "dodgerblue", 
+           title = Titre, 
+           centerzero = T, seg = 5, caxislabels = seq(0, Max_VAL, length.out = 6), calcex = 0.8, 
+           vlcex = 0.85, 
+           vlabels = Azimut_DF$Label[match(names(df2), Azimut_DF$Az)])
+text(0.75, 1, paste0("Nombre de \n billons : ", sum(df$Freq)), cex = 0.75, col = "firebrick")
+@
+}{}
+
+
+\FloatBarrier
+\chapter{R\u00E9g\u00E9n\u00E9ration}
+% \section[Par stade de d\u00E9veloppement]{Par stade de d\u00E9veloppement\protect\footnote{Regroupements d'essences \u00E0 voir en annexe \ref{Regroupement}}}
+\section{Stades de d\u00E9veloppement}
+La figure 4.1 pr\u00E9sente la densit\u00E9 de r\u00E9g\u00E9n\u00E9ration par essences\footnote{Regroupements d'essences \u00E0 voir en annexe \ref{Regroupement}} et par classes de semis.
+<<Rege1{{x}}, echo = F, size = 'footnotesize', include = T, fig.pos = 'h', fig.height = 3, fig.cap =  "R\u00E9g\u00E9n\u00E9ration par stade de d\u00E9veloppement.\\\\\\footnotesize{Recouvrement = hauteur semis < 50 cm\\\\ Classe 1 = hauteur semis > 50cm et < 1, 50 m\\\\ Classe 2 = hauteur semis > 1, 50 m et diam\u00E8tre < 2, 5 cm\\\\ Classe 3 = 2, 5 cm < diam\u00E8tre < 7, 5 cm}", results = 'asis'>>= 
+# tk_messageBox(type = "ok", 
+#               message = "Rege1")
+# Rege1, 
+t <- filter(psdrfDispRege_EssReg, # psdrfDispRege_EssRegPar
+                   NumDisp == Choix & Cycle == ChoixCycle &
+                     # !is.na(EssRegPar) & EssRegPar!= 0) %>%
+                     !is.na(EssReg) & EssReg!= 0) %>%
+  select(Cycle, EssReg, 
+                Recouv, Classe1Ha, Classe2Ha, Classe3Ha) %>%
+  mutate(Recouv = Recouv*50) %>% # On passe du % de recouvrement \u00E0 une densit\u00E9 en consid\u00E9rant
+                            # que 100% de recouvrement = 5000 semis/ha  = > produit en croix
+                            #  = > facteur 50
+  rename_("Recouvrement" = "Recouv", 
+          "Classe 1" = "Classe1Ha", 
+          "Classe 2" = "Classe2Ha", 
+          "Classe 3" = "Classe3Ha") %>%
+  # melt(id = c("Cycle", "EssRegPar")) %>%
+    melt(id = c("Cycle", "EssReg")) %>%
+  mutate(variable = factor(variable, levels = c("Recouvrement", "Classe 1", "Classe 2", "Classe 3"))) %>%
+  arrange(variable)
+
+p1 <- ggplot() +
+  geom_bar(t, mapping = aes(x = variable, y = value, fill = EssReg), # EssRegPar
+           stat = "identity", position = 'stack', width = 0.5) +
+  guides(fill = guide_legend(nrow = 1, byrow = TRUE)) +
+  scale_fill_manual("Essences\nRegroup\u00E9es", values = Palette_EssReg) +
+  # guides(fill = guide_legend(title = "Essences \nRegroup\u00E9es", values = ColPalette))
+  # guides(fill = guide_legend(nrow = ifelse(length(unique(t$EssRegPar))>10, 2, 1), byrow = T)) +
+    guides(fill = guide_legend(nrow = ifelse(length(unique(t$EssReg))>10, 2, 1), byrow = T)) +
+  labs(x = "", y = "Densit\u00E9 de tiges \u00E0 l'hectare (tiges/ha)") +
+  coord_flip() +
+  MyTheme + theme(axis.text.x = element_text(angle = 0, hjust = 1), 
+                  legend.text = element_text(size = 7), 
+                  legend.title = element_text(size = 9, face = 'plain'), 
+                  legend.position = "bottom") #, hjust = 1, size = 2
+p2 <- ggplot(t, aes(x = variable, y = value, fill = EssReg)) + # EssRegPar
+  geom_bar(stat = "identity", position = 'fill') +
+  scale_fill_manual("Essences Regroup\u00E9es", 
+                    values = Palette_EssReg) +
+  scale_y_continuous(labels = percent) +
+  labs(x = "", y = "Part de la densit\u00E9 de tiges") +
+  coord_flip() +
+  MyTheme + theme(axis.text.x = element_text(angle = 0, hjust = 1), 
+                  legend.position = 'none')
+# grid.arrange(p1, p2, ncol = 2)
+
+
+mylegend <- g_legend(p1)
+
+
+grid.arrange(
+  arrangeGrob(
+    p1 + theme(legend.position = "none"), 
+    p2 + theme(legend.position = "none"), 
+    nrow = 1
+  ), 
+  grob(), nrow = 2, heights = c(9, 2)
+)
+@
+
+<<Abroutissement{{x}}, echo = F, size = 'footnotesize', include = T, fig.pos = 'H', fig.height = 1.5, fig.width = 4, fig.cap =  "Abroutissement.", results = 'asis'>>= 
+# Abroutissement, 
+if (length(which(Rege_SUB$Abroutis == "t")) > 0) {
+cat("\\section{Abroutissement}\n
+L'histogramme de la figure \\ref{fig:Abroutissement{{x}}} repr\u00E9sente le taux d'abroutissement des semis de hauteur inf\u00E9rieure \u00E0 1, 50 m. Ne sont repr\u00E9sent\u00E9es ici que les 2 classes de semis susceptibles d'\u00EAtre abrouties par le gibier du fait de leur faible hauteur.")
+# if (dim(Rege_SUB)[1] > 0) {
+t1 <- subset(Reges, NumDisp == Choix & Cycle == ChoixCycle, select = c("Recouv", "Abroutis", "Essence", "Class1"))
+posf <- which(t1$Abroutis == "f")
+post <- which(t1$Abroutis == "t")
+t1$Abroutis[posf] <- "non"
+t1$Abroutis[post] <- "oui"
+t1$Abroutis[-c(post, posf)] <- "non" # Par d\u00E9faut les vides ou les erreurs sont not\u00E9es "non"
+# t1 <- summaryBy(Recouv + Class1 ~ Abroutis, data = t1, FUN = sum, keep.names = T)
+t1 <- t1 %>%
+  group_by(Abroutis) %>%
+  summarise(Recouv = sum(Recouv), 
+            Class1 = sum(Class1))
+t1$Abroutis <- factor(t1$Abroutis, levels = c("oui", "non"))
+if (length(unique(t1$Abroutis)) == 1) {
+  t1[2, ] <- c(levels(t1$Abroutis)[!levels(t1$Abroutis) %in% factor(t1$Abroutis)], 0, 0)
+  t1$Recouv <- as.numeric(as.character(t1$Recouv))
+  t1$Class1 <- as.numeric(as.character(t1$Class1))
+  }
+t1 <- t1[order(t1$Abroutis), ]
+if (sum(t1$Recouv)!= 0) {
+  t1$Recouv <- t1$Recouv/sum(t1$Recouv)
+}
+if (sum(t1$Class1)!= 0) {
+  t1$Class1 <- t1$Class1/sum(t1$Class1)
+}
+t1.m <- melt(t1, id = "Abroutis")
+t1.m <- t1.m[t1.m$Abroutis == "oui", ]
+# ggplot(t1.m, aes(x = variable, y = value, fill = factor(Abroutis))) + geom_bar(stat = "identity", position = 'fill', colour = "black") +
+if (dim(t1.m)[1] > 0) {
+ggplot(t1.m, aes(x = variable, y = value)) +
+  geom_bar(stat = "identity", position = 'stack', colour = "black", width = 0.5) +
+  # scale_fill_manual(values = c("black", "white")) +
+  ggplot2::geom_text(aes(label = paste0(round(value*100, 1), " %")), vjust = -1, size = 2.5) +
+  geom_vline(xintercept = 1.5, linetype = 2) +
+  scale_y_continuous(labels = percent, limits = c(0, 1)) +
+  scale_x_discrete(expand = c(0, 1), label = c("Recouvrement", "Classe 1 \n(50 cm < H < 1, 50 m)")) +
+  guides(fill = guide_legend(title = "Abroutissement")) +
+  labs(x = "", y = "") +
+  MyTheme
+}
+}
+# }
+@
+
+<<Abroutissement_PSDRFMA_{{x}}, echo = F, size = 'footnotesize', include = T, fig.pos = 'H', fig.height = 3, fig.width = 4, fig.cap =  "Abroutissement.", results = 'asis', eval = Eval_PSDRFMA, include = Eval_PSDRFMA>>= 
+
+if (length(which(Rege_SUB$Abroutis > 0)) > 0) {
+cat("\\section{Abroutissement}\n
+Le diagramme de la figure \\ref{fig:Abroutissement_PSDRFMA_{{x}}} repr\u00E9sente le taux d'abroutissement des semis. Suivant le protocole d'inventaire PSDRF-MA, on ne représente ici que l'abroutissement des semis de moins de 50 cm de haut.")
+
+  
+  # ----- Palette :
+  CodeAbroutis_Palette <- c("chartreuse3", "yellow", 
+                       "orange2", "firebrick3", "gray70")
+names(CodeAbroutis_Palette) <- c(0, 1, 2, 3, "Non renseigné")
+
+# ----- Table :
+df <- subset(Reges, 
+             NumDisp == Choix &
+               Cycle == ChoixCycle, 
+             select = c("Recouv", "Abroutis", "Essence", "Class1")) %>% 
+  group_by(Essence, Abroutis) %>% 
+  summarise(Recouv = sum(Recouv)) %>% 
+  ungroup() %>% 
+  mutate(Abroutis = ifelse(is.na(Abroutis), 
+                         "Non renseigné", 
+                         Abroutis), 
+         Abroutis = factor(Abroutis, 
+                         levels = c("Non renseigné", "3", "2", "1", "0"))) %>% 
+  arrange(Abroutis)
+
+df1 <- group_by(df, 
+                Abroutis) %>%
+  summarise(Recouv = sum(Recouv)) %>% 
+  ungroup() %>% 
+  mutate(RecouvTotal = sum(Recouv, na.rm = T), 
+         Taux = Recouv/RecouvTotal)
+
+# Abroutis_Palette <- 
+
+ggplot() +
+  geom_bar(df1, 
+           mapping = aes(x = "", y = Taux, fill = Abroutis), 
+           stat = "identity", position = "stack", width = 1) +
+  coord_polar(theta = "y") +
+  labs(y = "Répartition du recouvrement des semis\npar code d'abroutissement (module alluvial)") +
+  scale_y_continuous(labels = percent) +
+  # scale_fill_discrete("Essences Regroup\u00E9es") +
+  scale_fill_manual(name = "Abroutissement :", 
+                    values = CodeAbroutis_Palette, 
+                    drop = F) +
+  # scale_fill_gradient(name = "Etat sanitaire :", 
+  #                   low = "green1") +
+  guides(fill = guide_legend(title = "Code abroutissement :", 
+         reverse = T)) +
+  theme_bw() +
+  theme(title = element_text(face = 'plain', size = 7), 
+        axis.text.y  = element_blank(), 
+        axis.text.x = element_text(size = 6), 
+        axis.ticks = element_blank(), 
+        # axis.title.x = element_text(face = 'plain'), 
+        # axis.title.x = element_blank(), 
+        axis.title.y = element_blank(), 
+        legend.text = element_text(size = 7), 
+        # legend.title = element_text(size = 9, face = 'plain'), 
+        legend.position = "right", 
+        legend.direction = "vertical", 
+        strip.text = element_text(size = 7, colour = "white"), 
+        # legend.title = element_text(size = 8), 
+        # legend.position = "none", 
+        plot.margin = unit(c(0.1, 0.1, 0.1, 0.1), "cm"), 
+        panel.grid.major = element_blank(), 
+        panel.border = element_blank(), 
+        strip.background = element_rect(fill = "forestgreen", colour = "black"))
+
+}
+@
+
+<<Abroutissement2{{x}}, echo = F, message = F, size = 'footnotesize', include = F, eval = F, fig.pos = 'h', fig.height = 3, fig.cap =  "Abroutissement.">>= 
+# Abroutissement2, 
+if (dim(Rege_SUB)[1] > 0) {
+  t <- filter(Reges, NumDisp == Choix & Cycle == ChoixCycle) %>%
+    select(Recouv, Abroutis, Essence, Class1)
+  # %>%
+  #   mutate(Abroutis = ifelse(Abroutis == "f", "non", "oui"), 
+  #          Abroutis = factor(Abroutis, levels = c("oui", "non"))) %>%
+  posf <- which(t$Abroutis == "f")
+  post <- which(t$Abroutis == "t")
+  t$Abroutis[posf] <- "non"
+  t$Abroutis[post] <- "oui"
+  t$Abroutis[-c(post, posf)] <- "non" # Par d\u00E9faut les vides ou les erreurs sont not\u00E9es "non"
+  t <- group_by(t, 
+                Abroutis, Essence) %>%
+    summarise(Recouv = sum(Recouv, na.rm = T), 
+              Class1 = sum(Class1, na.rm = T)) %>%
+    ungroup() %>%
+    melt(id = c("Abroutis", "Essence")) %>%
+    # filter(value!= 0) %>%
+    group_by(Essence, variable) %>%
+    mutate(value = value/sum(value, na.rm = T)) %>%
+    ungroup() %>%
+    filter(Abroutis == "oui")
+if (dim(t)[1] > 0) {
+ggplot(t, aes(x = variable, y = value, fill = Essence)) +
+  geom_bar(stat = "identity",  position = 'dodge', width = 0.9) +
+  ggplot2::geom_text(aes(label = paste0(round(value*100, 1), " %")), vjust = -0.25, size = 2.5, 
+            position = position_dodge(width = 0.9), vjust = -0.1) +
+  # geom_text(aes(label = paste0(round(value*100, 1), " %")), vjust = -1) +
+  geom_vline(xintercept = 1.5, linetype = 2) +
+  # scale_fill_manual(values = c("black", "white")) +
+  scale_y_continuous(labels = percent, limits = c(0, 1)) +
+  scale_x_discrete(expand = c(0, 0), label = c("Recouvrement", "Classe 1 \n(50 cm < H < 1, 50 m)")) +
+  # guides(fill = guide_legend(title = "Abroutissement", values = Palette)) +
+  # scale_fill_manual("Essences Regroup\u00E9es", values = Palette) #Attribuer 1 couleur par essence...
+  # scale_fill_colorblind() +
+  labs(x = "", y = "") +
+  MyTheme
+  }
+}
+@
+
+<<Abroutissement3{{x}}, echo = F, message = F, size = 'footnotesize', fig.pos = 'ht', fig.height = 4, fig.cap =  "Abroutissement.", eval = F, include = F>>= 
+# Abroutissement3, 
+if (dim(Rege_SUB)[1] > 0) {
+t <- filter(psdrfPlaRege, NumDisp == Choix) %>%
+  mutate(RecouvHa = Recouv*50, 
+         NumPlac = as.numeric(NumPlac)) %>%
+  left_join(psdrfPla) %>%
+  select(-Recouv, -Nha, -Vha, -VhaIFN) %>%
+  melt(id = c("NumDisp", "NumPlac", "Cycle", "Gha")) %>%
+  mutate(ClasseGha = floor(Gha/4+0.5)*4)
+
+ggplot() +
+  geom_smooth(t, mapping = aes(ClasseGha, value, col = variable)) +
+  scale_y_continuous(expand = c(0, 0), 
+                     limits = c(0, 4000)) +
+  MyTheme
+}
+@
+% \clearpage
+\FloatBarrier
+<<Test_CodesEco{{x}}, echo = F, results = 'asis', cache = F, eval = T, include = F>>= 
+# BMStades2, 
+t <- filter(psdrfDispCodes_CodeEcolo, 
+                   NumDisp == Choix & 
+                     Cycle == ChoixCycle)
+Eval_CodeEco <- ifelse(dim(t)[1] == 0, 
+                       F, T)
+@
+\EditIf{\Sexpr{Eval_CodeEco}}{TRUE}{
+\chapter{Dendromicrohabitats}
+Les dendromicrohabitats (DMH) constituent une grande part de la complexit\u00E9 de l'\u00E9cosyst\u00E8me forestier. Ils offrent des refuges, des lieux de reproduction, d'hibernation et de nutrition pour de nombreuses esp\u00E8ces. A ce jour, le PSDRF permet de relever ces DMH selon 2 principales codifications.
+
+La figure \ref{fig:CodesEco{{x}}} pr\u00E9sente la densit\u00E9 des DMH les plus repr\u00E9sent\u00E9s (leur densit\u00E9 repr\u00E9sente au moins 1\% de la densit\u00E9 totale de DMH). Les DMH moins repr\u00E9sent\u00E9s peuvent \u00EAtre visualis\u00E9s \u00E0 la figure \ref{fig:CodesEcoRare{{x}}}.
+
+% Il semble qu'aucune donn\u00E9e de microhabitats n'ait \u00E9t\u00E9 inventori\u00E9e sur les arbres vivants
+% \section{Microhabitats}
+% Hist : N  ou N arbres porteurs microhabitats (sous ensemble position)
+%
+% Hist : N microhabitats ou N arbres porteurs microhabitats (vitalit\u00E9)
+%
+% Graph : Note \u00E9cologique/essence/cat diam\u00E8tre
+%
+% Graph : camemberts essences / hist (Ncodes/ha/essence) /codes regroup\u00E9s
+%
+%
+%
+% Tableau essences autochtones / allochtones
+
+<<PreparationCodesEco{{x}}, echo = F, comment = NA, message = F>>= 
+# Niveaux <- CodeEcologie$Code
+# tk_messageBox(type = "ok", 
+#               message = "CodeEco")
+Palette_Code <- CodeEcologie$Couleur
+names(Palette_Code) <- CodeEcologie$Descriptif
+Seuil <- 0.01 #(seuil pour filtrer valeurs trop faible)
+t <- filter(psdrfDispCodes_CodeEcolo, 
+                   NumDisp == Choix & 
+                     Cycle == ChoixCycle) %>%
+  select(NumDisp, Disp, Cycle, CodeEcolo, Nha, NbrePlacettes)
+
+# pos <- which(t$CodeEcolo %in% Niveaux$CodeAFI)
+# if (length(pos) > 0) {
+# t$CodeEcolo <- Niveaux$NumCodeEco[match(t$CodeEcolo, Niveaux$CodeAFI)]
+# }
+t.m <- t
+t.m$Note <- CodeEcologie$Descriptif[match(t.m$CodeEcolo, CodeEcologie$Code)]
+# t.m <- t.m %>%
+#   group_by(NumDisp, Disp, Cycle, CodeEcolo, Note, NbrePlacettes) %>%
+#   summarise(Nha = sum(Nha, na.rm = T)) %>%
+#   ungroup()
+t.m <- t.m %>%
+  group_by(NumDisp, Disp, Cycle, Note, NbrePlacettes) %>%
+  summarise(Nha = sum(Nha, na.rm = T)) %>%
+  ungroup()
+
+tRare <- t.m[t.m$Nha <=  sum(t.m$Nha, na.rm = T)*Seuil, ]
+t.m <- t.m[t.m$Nha > sum(t.m$Nha, na.rm = T)*Seuil, ]
+t.m <- t.m[order(t.m$Nha), ]
+# t.m$parent <- CodeEcologie$Parent[match(t.m$CodeEcolo, CodeEcologie$Id)] #Code \u00E0 la place d'Id
+# t.m$Note <- paste0(CodeEcologie$Descriptif[match(t.m$parent, CodeEcologie$Id)], 
+#                    " - ", 
+#                    CodeEcologie$Descriptif[match(t.m$CodeEcolo, CodeEcologie$Id)])
+t.m$Note <- str_wrap(t.m$Note, width = 50, indent = 0, exdent = 0)
+t.m$Note <- factor(t.m$Note, levels = t.m$Note)
+
+Levels1 <- sort(unique(t.m$Note))
+
+df_Scales <- data.frame(Nb_CodesEco = seq(0, 40), 
+                        Classe_CodesEco = sort(c(rep(c(1, seq(5, 35, 5)), 5), 35)), 
+                        Height_CodesEco = c(sort(rep(seq(1, 8), 5)), 8)) %>% 
+  mutate(Height_CodesEco = ifelse(Height_CodesEco == 1 | Height_CodesEco == 2, 3, Height_CodesEco))
+Param_CodesEco <- df_Scales$Height_CodesEco[match(length(Levels1), df_Scales$Nb_CodesEco)]
+if (is.na(Param_CodesEco)) {
+  Param_CodesEco <- 8
+}
+@
+
+
+<<CodesEco{{x}}, echo = F, include = T, fig.pos = 'h', fig.height = Param_CodesEco, fig.cap =  "Densit\u00E9 \u00E0 l'hectare des dendromicrohabitats les plus repr\u00E9sent\u00E9s", comment = NA, message = F, warning = FALSE, eval = Eval_CodeEco>>= 
+# CodesEco, 
+
+# Codes \u00E9co notation AFI/engref :
+# Niveaux <- data.frame(CodeAFI = c("g1", "g2", "g3", "h1", "h2", "h3", "f1", "f2", "f3", "a1", 
+#                                 "a2", "a3", "p1", "p2", "p3", "i1", "i2", "i3", "c1", 
+#                                 "c2", "c3", "e1", "e2", "e3", "b1", "b2", "b3", "l1", "l2", "l3", 
+#                                 "r1", "r2", "r3", "k", "t", "ts", "tc", "tn", "tx", "d", "u", "m", "m1", "m2", "n", "j", 
+#                                 "s1", "s01", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10", #petites branches mortes
+#                                 "x1", "x01", "x2", "x3", "x4", "x5", "x6", "x7", "x8", "x9", "x10", #moyennes branches mortes
+#                                 "y1", "y01", "y2", "y3", "y4", "y5", "y6", "y7", "y8", "y9", "y10", 
+#                                 "z"), 
+#                       NumCodeEco = c(10011, 10012, 10013, 10021, 10022, 10023, 10031, 10032, 10033, 
+#                                    10041, 10042, 10043, 10051, 10052, 10053, 10061, 10062, 10063, 
+#                                    10071, 10072, 10073, 10081, 10082, 10083, 10091, 10092, 10093, 
+#                                    10101, 10102, 10103, 10111, 10112, 10113, 1031, 1032, 
+#                                    10321, 10322, 10323, 10324, 1033, 1034, 1037, 10371, 10372, 1035, 1035, 
+#                                    1021, 1021, 1021, 1021, 1021, 1021, 1021, 1021, 1021, 1021, 1021, 
+#                                    1022, 1022, 1022, 1022, 1022, 1022, 1022, 1022, 1022, 1022, 1022, 
+#                                    1023, 1023, 1023, 1023, 1023, 1023, 1023, 1023, 1023, 1023, 1023, 
+#                                    1024))
+
+# Voir preparation chunk ci-dessus
+
+ggplot() +
+  geom_bar(t.m, mapping = aes(Note, Nha), 
+                 position = "identity", stat = "identity", fill = "grey60", 
+           width = 0.5) +
+  ggplot2::geom_text(t.m, mapping = aes(Note, Nha, label = round(Nha, 0)), 
+            hjust = -0.5, size = 2, col = "grey40") +
+  coord_flip() +
+  theme_bw() +
+  labs(y = paste0("Densit\u00E9 \u00E0 l'hectare \n(Seuil : N/ha > ", Seuil*100, "% de la densit\u00E9 totale)"), 
+       x = "Microhabitats") +
+  scale_y_continuous(limits = c(0, max(t.m$Nha)*1.1)) +
+  MyTheme + theme(axis.text.x = element_text(size = 6), 
+                    axis.text.y = element_text(size = 6))
+@
+
+<<PreparationCodesEcoRare{{x}}, echo = F, comment = NA, message = F>>= 
+# Niveaux <- CodeEcologie$Code
+tRare <- tRare[order(tRare$Nha), ]
+# tRare$parent <- CodeEcologie$Parent[match(tRare$CodeEcolo, CodeEcologie$Id)]
+# tRare$Note <- paste0(CodeEcologie$Descriptif[match(tRare$parent, CodeEcologie$Id)], 
+#                    " - ", 
+#                    CodeEcologie$Descriptif[match(tRare$CodeEcolo, CodeEcologie$Id)])
+tRare$Note <- str_wrap(tRare$Note, width = 50, indent = 0, exdent = 0)
+tRare <- tRare[order(tRare$Nha), ]
+tRare$Note <- factor(tRare$Note, levels = tRare$Note)
+
+Levels1 <- sort(unique(tRare$Note))
+
+df_Scales <- data.frame(Nb_CodesEco = seq(0, 40), 
+                        Classe_CodesEco = sort(c(rep(c(1, seq(5, 35, 5)), 5), 35)), 
+                        Height_CodesEco = c(sort(rep(seq(1, 8), 5)), 8)) %>% 
+  mutate(Height_CodesEco = ifelse(Height_CodesEco == 1 | Height_CodesEco == 2, 3, Height_CodesEco))
+Param_CodesEcoRare <- df_Scales$Height_CodesEco[match(length(Levels1), df_Scales$Nb_CodesEco)]
+
+if (is.na(Param_CodesEcoRare)) {
+  Param_CodesEcoRare <- 8
+}
+
+
+@
+
+
+<<CodesEcoRare{{x}}, echo = F, include = T, eval = Eval_CodeEco, fig.pos = 'h', fig.cap =  "Densit\u00E9 \u00E0 l'hectare des dendromicrohabitats les plus rares", comment = NA, message = F, warning = FALSE, fig.height = Param_CodesEcoRare>>= 
+# tk_messageBox(type = "ok", 
+#               message = "CodeEcoRare")
+# Voir preparation chunk ci-dessus
+
+if (dim(tRare)[1] > 0) {
+ggplot() +
+  geom_bar(tRare, mapping = aes(Note, 
+                              Nha), 
+                 position = "identity", stat = "identity", fill = "grey80", width = 0.5) +
+  ggplot2::geom_text(tRare, mapping = aes(Note, Nha, label = round(Nha, 2)), 
+            hjust = -0.5, size = 2, col = "grey40") +
+  coord_flip() +
+  theme_bw() +
+  labs(y = paste0("Densit\u00E9 \u00E0 l'hectare \n(Seuil : N/ha inf\u00E9rieur ou \u00E9gal \u00E0\n ", Seuil*100, "% de la densit\u00E9 totale)"), 
+       x = "Microhabitats") +
+  scale_y_continuous(limits = c(0, max(tRare$Nha)*1.1)) +
+    MyTheme + theme(axis.text.x = element_text(size = 6), 
+                    axis.text.y = element_text(size = 6))
+
+}
+
+Levels1 <- sort(unique(psdrfDispCodes_CatCodeEcolo$CodeEcolo[psdrfDispCodes_CatCodeEcolo$NumDisp == Choix &
+                                                     psdrfDispCodes_CatCodeEcolo$Cycle == ChoixCycle]))
+df_Scales <- data.frame(Nb_CodesEco = seq(0, 100), 
+                        Classe_CodesEco = sort(c(rep(c(1, seq(5, 95, 5)), 5), 35)), 
+                        Height_CodesEco = rep(5, 101)) %>%
+  mutate(Height_CodesEco = ifelse(Classe_CodesEco > 15, 6, Height_CodesEco), 
+         Height_CodesEco = ifelse(Classe_CodesEco > 30, 7, Height_CodesEco), 
+         Height_CodesEco = ifelse(Classe_CodesEco > 45, 8, Height_CodesEco))
+# , 
+#          Height_CodesEco = ifelse(Classe_CodesEco > 60, 8, Height_CodesEco)
+Param_CodesEcoRare <- df_Scales$Height_CodesEco[match(length(Levels1), df_Scales$Nb_CodesEco)]
+if (is.na(Param_CodesEcoRare)) {
+  Param_CodesEcoRare <- 8
+}
+@
+
+<<CodesEcobis{{x}}, echo = F, include = F, eval = F, fig.pos = 'h', fig.cap =  "Microhabitats par cat\u00E9gories de bois.\\\\PER (perches) = diam\u00E8tre compris entre 7, 5 cm et 17, 5 cm; PB (petits bois) = diam\u00E8tre compris entre 17, 5 cm et 27, 5 cm; BM (bois moyens) = diam\u00E8tre compris entre 27, 5 cm et 47, 5 cm; GB (gros bois) = diam\u00E8tre compris entre 47, 5 cm et 67, 5 cm; TGB (perches) = diam\u00E8tre sup\u00E9rieur \u00E0 67, 5 cm.", comment = NA, message = F, warning = FALSE>>= 
+# CodesEcobis, 
+
+Seuil <- 0.01 #(seuil pour filtrer valeurs trop faible)
+t <- psdrfDispCodes_CatCodeEcolo[psdrfDispCodes_CatCodeEcolo$NumDisp == Choix, 
+                    c("NumDisp", "Disp", "Cycle", "CodeEcolo", "Cat", "Nha", "NbrePlacettes")]
+t.m <- t
+t.m <- t %>%
+  group_by(NumDisp, Disp, Cycle, Cat, NbrePlacettes) %>%
+  mutate(Tot = sum(Nha))
+t.m <- t.m[t.m$Nha > t.m$Tot*Seuil, ]
+t.m <- t.m[order(t.m$Nha), ]
+t.m$parent <- CodeEcologie$Parent[match(t.m$CodeEcolo, CodeEcologie$Code)]
+t.m$Note <- paste0(CodeEcologie$Descriptif[match(t.m$parent, CodeEcologie$Code)], 
+                   " - ", 
+                   CodeEcologie$Descriptif[match(t.m$CodeEcolo, CodeEcologie$Code)])
+t.m$Note <- str_wrap(t.m$Note, width = 50, indent = 0, exdent = 0)
+
+ggplot() +
+  geom_bar(t.m, mapping = aes(Note, 
+  Nha, fill = Cat), 
+                 position = "identity", stat = "identity") +
+  ggplot2::geom_text(t.m, mapping = aes(Note, Nha, label = round(Nha, 0)), 
+            hjust = -0.5, size = 2, col = "grey40") +
+  coord_flip() +
+  theme_bw() +
+  labs(y = paste0("Densit\u00E9 \u00E0 l'hectare \n(Seuil : N/ha > ", Seuil*100, "% de la densit\u00E9 totale)"), 
+       x = "Microhabitats") +
+  scale_y_continuous(limits = c(0, max(t.m$Nha)*1.1))
+@
+% \clearpage
+\FloatBarrier
+Dans la figure \ref{fig:CodesEco3{{x}}}, l'histogramme du haut pr\u00E9sente la densit\u00E9 \u00E0 l'hectare des principaux DMH relev\u00E9s par cat\u00E9gorie de diam\u00E8tre. L'histogramme du bas indique le nombre moyen de DMH par arbre porteur de DMH et par cat\u00E9gorie de diam\u00E8tre.
+<<CodesEco3{{x}}, echo = F, include = T, eval = Eval_CodeEco, fig.pos = 'h', fig.height = Param_CodesEcoRare, fig.cap =  "Microhabitats par cat\u00E9gories de diam\u00E8tre.\\\\ \\vspace{0.2cm}\\footnotesize{PER (Perches) = diam\u00E8tre compris entre 7, 5 cm et 17, 5 cm\\\\PB (Petits Bois) = diam\u00E8tre compris entre 17, 5 cm et 27, 5 cm\\\\BM (Bois Moyens) = diam\u00E8tre compris entre 27, 5 cm et 47, 5 cm\\\\GB (Gros Bois) = diam\u00E8tre compris entre 47, 5 cm et 67, 5 cm\\\\TGB (Tr\u00E8s Gros Bois) = diam\u00E8tre sup\u00E9rieur \u00E0 67, 5 cm.}", comment = NA, message = F, warning = FALSE>>= 
+# CodesEco3, 
+# tk_messageBox(type = "ok", 
+#               message = "CodeEco3")
+Seuil2 <- 0.01
+t <- filter(psdrfDispCodes_CatCodeEcolo, NumDisp == Choix & Cycle == ChoixCycle) %>%
+  select(NumDisp, Disp, Cycle, CodeEcolo, Cat, Nha, NbrePlacettes)
+t.m <- t
+
+t.m <- t.m %>%
+  group_by(NumDisp, Disp, Cycle, Cat, NbrePlacettes) %>%
+  mutate(Tot = sum(Nha, na.rm = T)) %>%
+  ungroup()
+t.m <- t.m[t.m$Nha > t.m$Tot*Seuil2, ] # Attention ici, cela indique qu'il faut que Nha soit > à 1% du total de chaque catégorie et non pas 1% du total. Acceptable
+t.m <- t.m[order(t.m$Nha), ]
+
+# pos <- which(t.m$CodeEcolo %in% Niveaux$CodeAFI)
+# if (length(pos) > 0) {
+# t.m$CodeEcolo <- Niveaux$NumCodeEco[match(t.m$CodeEcolo, Niveaux$CodeAFI)]
+# }
+t.m$Note <- CodeEcologie$Descriptif[match(t.m$CodeEcolo, CodeEcologie$Code)]
+# t.m$parent <- CodeEcologie$Parent[match(t.m$CodeEcolo, CodeEcologie$Id)] #Code \u00E0 la place de Id
+# t.m$Note <- paste0(CodeEcologie$Descriptif[match(t.m$parent, CodeEcologie$Id)], 
+#                    " - ", 
+#                    CodeEcologie$Descriptif[match(t.m$CodeEcolo, CodeEcologie$Id)])
+t.m$Note <- str_wrap(t.m$Note, width = 35, indent = 3, exdent = 0)
+t.m <- arrange(t.m, Note) %>%
+  mutate(Cat = factor(Cat, levels = c("PER", "PB", "BM", "GB", "TGB"))) %>%
+  arrange(Cat, Note)
+# t.m <- arrange(t.m, -Nha)
+names(Palette_Code) <- str_wrap(CodeEcologie$Descriptif, width = 35, indent = 3, exdent = 0)
+p1 <- ggplot() +
+  # geom_histogram(t.m, mapping = aes(Cat, Nha, fill = variable), position = "stack", stat = "identity")
+  geom_bar(t.m, mapping = aes(Cat, Nha, fill = Note), 
+           position = "stack", stat = "identity") +
+  #   scale_fill_colorblind() +
+  scale_fill_manual(values = Palette_Code) +
+  labs(x = "", y = "Cumul microhabitats (N/ha)") +
+  guides(fill = guide_legend(reverse = T)) +
+  MyTheme + theme(legend.position = "right", 
+                  legend.direction = "vertical", 
+                  legend.text = element_text(size = 5))
+
+temp <- filter(psdrfDispTot_CatCodeEcolo[, c("NumDisp", "Cycle", "Cat", "CodeEcolo", "Nha")], 
+               !is.na(CodeEcolo))
+temp <- summaryBy(Nha ~ NumDisp + Cycle + Cat, data = temp, FUN = sum, keep.names = T, na.rm = T)
+names(temp)[names(temp) %in% "Nha"] <- "NhaTot"
+t3 <- merge(t.m, temp, all.x = T)
+t3$Relatif2 <- t3$Nha/t3$NhaTot
+t3 <- t3[order(t3$Note), ]
+# t3 <- arrange(t3, -Nha)
+
+p2 <-
+  ggplot() +
+  geom_bar(t3, mapping = aes(Cat, Relatif2, fill = Note), 
+           position = "stack", stat = "identity") +
+#   scale_fill_colorblind() +
+  scale_fill_manual(values = Palette_Code) +
+  labs(x = "", y = "Nbre microhabitats/Arbres porteurs") +
+  guides(fill = guide_legend(reverse = T)) +
+  MyTheme
+
+mylegend <- g_legend(p1)
+
+grid.arrange(arrangeGrob(p1 + theme(legend.position = "none"), 
+                               p2 + theme(legend.position = "none"), 
+                               nrow = 2), 
+                   mylegend, nrow = 1, widths = c(5, 5))
+
+
+# ----- Expression pour chapitre à venir (envisager le fait où pas d'habitats) :
+Placettes_temp <- Placettes_SUB[!is.na(Placettes_SUB$Habitat), ]
+if (dim(Placettes_temp)[1] > 1) {
+Expr_Hab <- "Les radars des figures \\ref{fig:ConservHabitats1{{x}}} et \\ref{fig:ConservHabitats2{{x}}} repr\u00E9sentent une 'photo' de la structure des peuplements \u00E9chantillonn\u00E9es, pour le dispositif dans son ensemble et par habitat (dans le cas o\u00F9 cette information est disponible)"
+} else {
+  Expr_Hab <- "Le radar de la figure \\ref{fig:ConservHabitats1{{x}}} repr\u00E9sente une 'photo' de la structure des peuplements \u00E9chantillonn\u00E9es, pour le dispositif dans son ensemble"
+}
+@
+
+<<CodesEco4{{x}}, echo = F, include = F, eval = F, fig.pos = 'h', fig.height = 3, fig.cap =  "Proportions", comment = NA, message = F, warning = FALSE>>= 
+# CodesEco4, 
+temp <- filter(psdrfDispTot_CatCodeEcolo[, c("NumDisp", "Cycle", "Cat", "Nha")], 
+               !is.na(CodeEcolo))
+temp <- summaryBy(Nha ~ NumDisp + Cycle + Cat, data = temp, FUN = sum, keep.names = T, na.rm = T)
+
+  ggplot() +
+  # geom_histogram(t.m, mapping = aes(Cat, Nha, fill = variable), position = "stack", stat = "identity")
+geom_bar(temp, mapping = aes(Cat, Nha), position = "stack", stat = "identity") +
+  labs(x = "", y = "Nha Arbres porteurs") +
+  theme_bw() + theme(legend.position = "right", 
+                     legend.direction = "vertical")
+
+# Proportion de Nha Note Ecolo par rapport \u00E0 Nha total
+t4 <- subset(psdrfDispTot_Cat, NumDisp == Choix, select = c("NumDisp", "Cycle", "Cat", "Nha"))
+names(t4)[names(t4) %in% "Nha"] <- "NhaTotCat"
+t4 <- merge(t4, psdrfDispEcolo_Cat[, c("NumDisp", "Cycle", "Cat", "Nha")])
+t4$Relatif3 <- with(t4, Nha/NhaTotCat)
+t4 <- ddply(t4, .(NumDisp, Cycle), mutate, 
+            NhaTot = sum(NhaTotCat, na.rm = T), 
+            Relatif4 = Nha/NhaTot)
+
+ggplot() +
+  geom_bar(t4, mapping = aes(factor(NumDisp), Relatif4, fill = Cat), position = "stack", stat = "identity") +
+  scale_y_continuous(limits = c(0, 1)) +
+  labs(y = "Part de la densit\u00E9 totale concern\u00E9e par les notations \u00E9cologiques") +
+  coord_polar(theta = "y")
+
+if (EvalRadar == 0) {
+  src2 <- c()
+}
+@
+% \clearpage
+\FloatBarrier
+
+\EditIf{\Sexpr{Eval_PSDRFMA}}{TRUE}{
+\EditIf{\Sexpr{liane}}{TRUE}{
+
+\subsection{Lianes}
+La figure \ref{fig:Presence_lianes{{x}}} représente la répartition par essence de la densité d'arbres porteurs de lianes (atteignant le houppier) par classe de diamètre. 
+<<Presence_lianes{{x}}, echo = F, fig.height = 3.5, fig.pos = 'h', fig.cap = "Diversité spécifique des arbres porteurs de lianes (atteignant le houppier)", eval = Eval_PSDRFMA & liane, include = Eval_PSDRFMA & liane>>= 
+df <- 
+  Arbres %>% 
+  filter(NumDisp == Choix & Cycle == ChoixCycle) %>%
+  select(EssReg, Cat, Nha, Gha, CodeEcolo) %>% 
+  mutate(Cat = factor(Cat, levels = c("PER", "PB", "BM", "GB", "TGB")))
+pos_Lianes <- grep("EP36", df$CodeEcolo)
+
+df <- df[pos_Lianes, ]
+
+p1 <- 
+  ggplot() +
+  geom_bar(
+    df, 
+    mapping = aes(Cat, Nha, fill = EssReg), 
+    stat = "identity", position = "stack"
+  ) +
+  scale_fill_manual(
+    name = "Essences regroup\u00E9es", 
+    values = Palette
+  ) +
+  labs(y = "Densit\u00E9 de tiges \u00E0 l'hectare (tiges/ha)") +
+  guides(fill = guide_legend(ncol = 2)) +
+  theme_bw() +
+  MyTheme
+
+p2 <- 
+  ggplot() +
+  geom_bar(
+    df, 
+    mapping = aes(Cat, Nha, fill = EssReg), 
+    stat = "identity", position = "fill"
+  ) +
+  scale_fill_manual(
+    name = "Essences regroup\u00E9es", 
+    values = Palette
+  ) +
+  scale_y_continuous(labels = percent) +
+  labs(y = "Part de la densit\u00E9 de tiges \u00E0 l'hectare (%)") +
+  guides(fill = guide_legend(nrow = ceiling(length(unique(df$EssReg)) / 6))) +
+  theme_bw() +
+  MyTheme
+
+mylegend <- g_legend(p2)
+
+grid.arrange(
+  arrangeGrob(
+    p1 + theme(legend.position = "none"), 
+    p2 + theme(legend.position = "none"), 
+    nrow = 1
+  ), 
+  mylegend,  nrow = 2, heights = c(9,  2)
+)
+  
+@
+}{Aucun arbre porteur de lianes (atteignant le houppier) renseigné.}
+}{}
+}{Pas de donn\u00E9es renseign\u00E9es} %fin commande EditIf (CodesEcos)
+
+<<Expr_Conservation{{x}}, echo = F, results = 'asis', cache = F, eval = T, include = F>>= 
+# ----- Expression pour chapitre à venir (envisager le fait où pas d'habitats) :
+Placettes_temp <- Placettes_SUB[!is.na(Placettes_SUB$Habitat), ]
+if (dim(Placettes_temp)[1] > 1) {
+Expr_Hab <- "Les radars des figures \\ref{fig:ConservHabitats1{{x}}} et \\ref{fig:ConservHabitats2{{x}}} repr\u00E9sentent une 'photo' de la structure des peuplements \u00E9chantillonn\u00E9es, pour le dispositif dans son ensemble et par habitat (dans le cas o\u00F9 cette information est disponible)"
+} else {
+  Expr_Hab <- "Le radar de la figure \\ref{fig:ConservHabitats1{{x}}} repr\u00E9sente une 'photo' de la structure des peuplements \u00E9chantillonn\u00E9es, pour le dispositif dans son ensemble"
+}
+@
+
+\VersionRadar{
+\chapter[Evaluation de l'\u00E9tat de conservation]{Evaluation de l'\u00E9tat de conservation des habitats forestiers : analyse des donn\u00E9es de structure\protect\footnote{Commission scientifique  et groupe for\u00EAts de R\u00E9serves naturelles de France. Evaluation de l'\u00E9tat de conservation (habitats forestiers et \u00E9co-complexes alluviaux). Cahier  RNF n\u00B02. 2013, 72 p. La m\u00E9thode est disponible en t\u00E9l\u00E9chargement sur le site internet de RNF (www.reserves-naturelles.org/publications/numero-2-des-cahiers-rnf-evaluation-de-l-etat-de-conservation-habitats-forestiers-et) ou sur demande (rnf@espaces-naturels.fr)}}
+\Sexpr{Expr_Hab}. Les bras du radar repr\u00E9sentent les indicateurs issus de la m\u00E9thodologie RNF et permettent d'\u00E9valuer la "qualit\u00E9" de la structure foresti\u00E8re au regard de l'\u00E9tat de conservation optimal.\\
+Lors de l'interpr\u00E9tation, il sera tenu compte, \u00E0 la fois :
+\begin{itemize}
+\item Du nombre de placettes concern\u00E9es par un m\u00EAme habitat
+\item De la variabilit\u00E9 du volume entre les placettes
+\end{itemize}
+}{}
+
+<<ConservHabitats1{{x}}, echo = F, cache = F, fig.height = 4, fig.cap =  "\u00E9valuation de la structure foresti\u00E8re au regard de l'\u00E9tat de conservation (pour l'ensemble du dispositif)", fig.pos = 'h', comment = F, error = F, include = EvalRadar, eval = EvalRadar >>= 
+# ConservHabitats1, 
+# tk_messageBox(type = "ok", 
+#               message = "ConservHabitats1")
+#----- Importation des donn\u00E9es
+# psdrfDispBM_ <- psdrfDispBM_[psdrfDispBM_$NumDisp == Choix & psdrfDispBM_$Cycle == ChoixCycle, ]
+# psdrfDispFpied_ <- psdrfDispFpied_[psdrfDispFpied_$NumDisp == Choix & psdrfDispFpied_$Cycle == ChoixCycle, ]
+# psdrfDispTaillis_ <- psdrfDispTaillis_[psdrfDispTaillis_$NumDisp == Choix & psdrfDispTaillis_$Cycle == ChoixCycle, ]
+# psdrfDispBMP_ <- psdrfDispBMP_[psdrfDispBMP_$NumDisp == Choix & psdrfDispBMP_$Cycle == ChoixCycle, ]
+# psdrfDispBMS_ <- psdrfDispBMS_[psdrfDispBMS_$NumDisp == Choix & psdrfDispBMS_$Cycle == ChoixCycle, ]
+# psdrfDispBM_StadeD <- psdrfDispBM_StadeD[psdrfDispBM_StadeD$NumDisp == Choix & psdrfDispBM_StadeD$Cycle == ChoixCycle, ]
+# psdrfDispFpied_Classe <- psdrfDispFpied_Classe[psdrfDispFpied_Classe$NumDisp == Choix & psdrfDispFpied_Classe$Cycle == ChoixCycle, ]
+# psdrfDispTaillis_Classe <- psdrfDispTaillis_Classe[psdrfDispTaillis_Classe$NumDisp == Choix & psdrfDispTaillis_Classe$Cycle == ChoixCycle, ]
+
+t <- filter(psdrfDispFpied_, 
+            NumDisp == Choix &
+              Cycle == ChoixCycle &
+              !is.na(Vha) &
+              Vha!= 0) %>%
+  select(NumDisp, Cycle, Vha)
+names(t)[names(t) == "Vha"] <- "VhaArbres"
+t <- merge(t, psdrfDispTaillis_[psdrfDispTaillis_$NumDisp == Choix & psdrfDispTaillis_$Cycle == ChoixCycle &
+                                 !is.na(psdrfDispTaillis_$Vha) & psdrfDispTaillis_$Vha!= 0, 
+                          c("NumDisp", "Cycle", "Vha")], 
+           by = c("NumDisp", "Cycle"), all = T)
+names(t)[names(t) == "Vha"] <- "VhaTaillis"
+t <- merge(t, psdrfDispBMP_[psdrfDispBMP_$NumDisp == Choix & psdrfDispBMP_$Cycle == ChoixCycle &
+                             !is.na(psdrfDispBMP_$Vha) & psdrfDispBMP_$Vha!= 0, 
+                          c("NumDisp", "Cycle", "Vha")], 
+           by = c("NumDisp", "Cycle"), all = T)
+names(t)[names(t) == "Vha"] <- "VhaBMP"
+# t <- summaryBy(VhaBMP ~ NumDisp + Cycle, data = t, keep.names = T, na.rm = T)
+t <- merge(t, psdrfDispBMS_[psdrfDispBMS_$NumDisp == Choix &
+                             psdrfDispBMS_$Cycle == ChoixCycle &
+                             psdrfDispBMS_$Vha!= 0, 
+                           c("NumDisp", "Cycle", "Vha")], 
+           by = c("NumDisp", "Cycle"), all = T)
+names(t)[names(t) == "Vha"] <- "VhaBMS"
+t <- unique(t)
+
+#----- Calcul des ensembles :
+t$BVivantT <- rowSums(t[, c("VhaArbres", "VhaTaillis")], na.rm = T)
+t$BMortT <- rowSums(t[, c("VhaBMP", "VhaBMS")], na.rm = T)
+t$BTot <- rowSums(t[, c("BVivantT", "BMortT")], na.rm = T)
+
+#---------- Notation Bois Mort :
+#----- Ratio volume bois mort sur volume bois total
+t1 <- t[, c("NumDisp", "Cycle", "BMortT", "BTot")]
+t1$RatioBMT <- with(t1, BMortT/BTot*100)
+t1$NoteRatioBMT <- cut(t1$RatioBMT, breaks = c(-Inf, 3, 5, 10, 15, 100), labels = c(1, 2, 3, 4, 5)) #Rqe : 1er intervale = ]-Inf;3]. right = F pour changer
+
+#----- % de bois mort > 30 cm
+t2 <- filter(psdrfDispBM_, 
+             NumDisp == Choix & Cycle == ChoixCycle)
+t2$RatioBM30 <-  with(t2, BMPsup+BMSsup/VhaBMT*100)
+t2$NoteRatioBM30 <- cut(t2$RatioBM30, breaks = c(-Inf, 5, 25, 50, 75, 100), labels = c(1, 2, 3, 4, 5))
+#-----Stades de d\u00E9composition
+t3 <- filter(psdrfDispBM_StadeD, 
+             NumDisp == Choix & Cycle == ChoixCycle) %>%
+  select(NumDisp, Disp, Cycle, StadeD, VhaBMT) %>%
+  group_by(NumDisp, Disp, Cycle) %>%
+  mutate(Vha = VhaBMT, 
+         VhaTot = sum(Vha, na.rm = T), 
+         RatioBMD = Vha/VhaTot*100, 
+         NoteRatioBMD = ifelse(RatioBMD > 5, 
+                               1, 0)) %>%
+  summarise(NoteBMD = max(cumsum(NoteRatioBMD)))
+
+#---------- Structure horizontale :
+#----- Diversit\u00E9 des classes de diam\u00E8tre :
+t4 <- filter(psdrfDispFpied_Classe, 
+             NumDisp == Choix & Cycle == ChoixCycle & !is.na(Gha) & Gha!= 0) %>%
+  select(NumDisp, Cycle, Classe, Gha)
+names(t4)[names(t4) == "Gha"] <- "GhaArbres"
+t4 <- merge(t4, psdrfDispTaillis_Classe[psdrfDispTaillis_Classe$NumDisp == Choix &
+                                         psdrfDispTaillis_Classe$Cycle == ChoixCycle &
+                                         !is.na(psdrfDispTaillis_Classe$Gha) &
+                                         psdrfDispTaillis_Classe$Gha!= 0, 
+                                 c("NumDisp", "Cycle", "Classe", "Gha")], all = T)
+names(t4)[names(t4) == "Gha"] <- "GhaTaillis"
+t4$Gha <- rowSums(t4[, c("GhaArbres", "GhaTaillis")], na.rm = T)
+# t4 <- ddply(t4, .(NumDisp, Cycle), mutate, 
+#             GhaTot = sum(Gha))
+t4 <- group_by(t4, 
+               NumDisp, Cycle) %>%
+  mutate(GhaTot = sum(Gha, na.rm = T)) %>%
+  ungroup() %>%
+  data.frame()
+TabSav <- t4
+t4$RatioGha <- with(t4, Gha/GhaTot*100)
+t4$NoteRatioGha <- ifelse(t4$RatioGha > 5, 1, 0)
+# t4 <- ddply(t4, .(NumDisp, Cycle), summarize, 
+#                     CumGha = max(cumsum(NoteRatioGha)))
+t4 <- group_by(t4, 
+               NumDisp, Cycle) %>%
+  summarise(CumGha = max(cumsum(NoteRatioGha), na.rm = T)) %>%
+  ungroup() %>%
+  data.frame()
+t4$Note <- cut(t4$CumGha, breaks = c(-Inf, 3, 4, 5, 6, +Inf), labels = c(1, 2, 3, 4, 5), right = F)
+
+#----- % de TGB (% de G):
+t5 <- TabSav
+t5$Cat <- cut(t5$Classe, breaks = c(-Inf, 17.5, 27.5, 47.5, 67.5, +Inf), labels = c("PER", "PB", "BM", "GB", "TGB"))
+t5 <- summaryBy(Gha ~ NumDisp + Cycle + GhaTot + Cat, data = t5, FUN = sum, na.rm = T, keep.names = T)
+# Attention : erreur au niveau du dispositif 84 : NA rep\u00E9r\u00E9  = >
+t5 <- t5[!is.na(t5$Cat), ]
+# Calcul du ratio :
+t5$RatioTGB <- with(t5, Gha/GhaTot*100)
+# t5 <- merge(t5, psdrfDispCat[, c("NumDisp", "Cycle", "Cat")], by = c("NumDisp", "Cycle", "Cat"), all.y = T)
+# t5$RatioTGB[t5$Cat!= "TGB"] <- 0
+t5 <- t5[t5$Cat == "TGB", ]
+t5$NoteRatioTGB <- cut(t5$RatioTGB, breaks = c(-Inf, 0, 5, 10, 15, +Inf), labels = c(1, 2, 3, 4, 5), right = F)
+
+# Assemblage pour radar :
+TabRadar <- merge(t1[, c("NumDisp", "Cycle", "NoteRatioBMT")], 
+                  t2[, c("NumDisp", "Cycle", "NoteRatioBM30")], 
+                  by = c("NumDisp", "Cycle"), all = T)
+TabRadar <- merge(TabRadar, 
+                  t3, 
+                  by = c("NumDisp", "Cycle"), all = T)
+TabRadar <- merge(TabRadar, 
+                  t4[, c("NumDisp", "Cycle", "Note")], 
+                  by = c("NumDisp", "Cycle"), all = T)
+TabRadar <- merge(TabRadar, 
+                  t5[, c("NumDisp", "Cycle", "NoteRatioTGB")], 
+                  by = c("NumDisp", "Cycle"), all = T)
+TabRadar[is.na(TabRadar)] <- 1
+TabRadar <- unique(TabRadar)
+
+#-------------------- Graphiques :
+# Preparation :
+maxmin <- data.frame(
+  BMort = c(5, 0), 
+  BMort30 = c(5, 0), 
+  StadeD = c(5, 0), 
+  DivClasses = c(5, 0), 
+  PartTGB = c(5, 0))
+
+names(TabRadar)[match(c("NoteRatioBMT", "NoteRatioBM30", "NoteBMD", "Note", "NoteRatioTGB"), 
+                      names(TabRadar))] <- c("BMort", "BMort30", "StadeD", "DivClasses", "PartTGB")
+
+TabRadar <- TabRadar[, c("BMort", "BMort30", "StadeD", "DivClasses", "PartTGB")]
+
+dat1 <- rbind(maxmin, TabRadar)
+for (i in 1:dim(dat1)[2]) {
+  dat1[, i] <- as.numeric(dat1[, i])
+}
+library(fmsb)
+par(mar = c(0, 0, 1, 0), family = "Times", cex.main = 1, fig = c(0, 1, 0, 1), mgp = c(5, 5, 5))
+radarchart(dat1, axistype = 1, 
+           pty = 32, pcol = "black", 
+           plty = 1, pdensity = 50, plwd = 0.3, pfcol = "salmon", 
+           title = Name, 
+           centerzero = T, seg = 5, caxislabels = c(0, 1, 2, 3, 4, 5), calcex = 0.8, 
+           vlcex = 0.85, vlabels = c("Rapport :\nBMort/BTotal", 
+                                "Rapport :\nBMort>30/BMort total", 
+                                "Stades de \npourriture pr\u00E9sents", 
+                                "Diversit\u00E9 des \nclasses de diam\u00E8tre ", 
+                                "Part de TGB"))
+text(0.75, 0.9, paste0("Nombre de \n placettes : ", NbPlac), cex = 0.75, col = "firebrick")
+@
+\clearpage
+<<ConservHabitats2{{x}}, fig.width = '\\textwidth', fig.height = 10, fig.pos = 'h', include = F, eval = EvalRadar, results = 'asis', fig.cap =  "\u00E9valuation de la structure foresti\u00E8re au regard de l'\u00E9tat de conservation (par habitats)">>= 
+
+if (length(unique(Placettes_temp$Habitat)) > 1) { # sécurité
+  # -- extract table de résultats
+  # arbres sur pied
+  t <- 
+    psdrfDispHabitatFpied_ %>% 
+    filter(
+      NumDisp == Choix & 
+        Cycle == ChoixCycle & 
+        !is.na(Vha) & Vha!= 0
+    ) %>%
+    select(NumDisp, Cycle, Habitat, Vha) %>% 
+    rename(VhaArbres = Vha)
+  
+  # taillis
+  df <- 
+    psdrfDispHabitatTaillis_ %>% 
+    filter(
+      NumDisp == Choix &
+        Cycle == ChoixCycle &
+        !is.na(Vha) & Vha != 0
+    ) %>% 
+    select(NumDisp, Cycle, Habitat, Vha)
+  
+  t <- 
+    t %>% 
+    full_join(df, by = c("NumDisp", "Cycle", "Habitat")) %>% 
+    rename(VhaTaillis = Vha)
+
+  # bmp
+  df <- 
+    psdrfDispHabitatBMP_ %>% 
+    filter(
+      NumDisp == Choix &
+        Cycle == ChoixCycle &
+        !is.na(Vha) & Vha != 0
+    ) %>% 
+    select(NumDisp, Cycle, Habitat, Vha)
+
+    t <- 
+    t %>% 
+    full_join(df, by = c("NumDisp", "Cycle", "Habitat")) %>% 
+    rename(VhaBMP = Vha)
+
+      # bms
+  df <- 
+    psdrfDispHabitatBMS_ %>% 
+    filter(
+      NumDisp == Choix &
+        Cycle == ChoixCycle &
+        !is.na(Vha) & Vha != 0
+    ) %>% 
+    select(NumDisp, Cycle, Habitat, Vha)
+
+    t <- 
+    t %>% 
+    full_join(df, by = c("NumDisp", "Cycle", "Habitat")) %>% 
+    rename(VhaBMS = Vha)
+
+t <- unique(t)
+
+#----- Calcul des ensembles :
+t$BVivantT <- rowSums(t[, c("VhaArbres", "VhaTaillis")], na.rm = T)
+t$BMortT <- rowSums(t[, c("VhaBMP", "VhaBMS")], na.rm = T)
+t$BTot <- rowSums(t[, c("BVivantT", "BMortT")], na.rm = T)
+
+#---------- Notation Bois Mort :
+#----- Ratio volume bois mort sur volume bois total
+t1 <- t[, c("NumDisp", "Cycle", "Habitat", "BMortT", "BTot")]
+t1$RatioBMT <- with(t1, BMortT/BTot*100)
+t1$NoteRatioBMT <- cut(t1$RatioBMT, breaks = c(-Inf, 3, 5, 10, 15, 100), labels = c(1, 2, 3, 4, 5)) #Rqe : 1er intervale = ]-Inf;3]. right = F pour changer
+
+#----- % de bois mort > 30 cm
+t2 <- 
+  psdrfDispHabitatBM_ %>% 
+  filter(NumDisp == Choix & Cycle == ChoixCycle) %>% 
+  mutate(
+    RatioBM30 = (BMPsup + BMSsup) / VhaBMT * 100,
+    NoteRatioBM30 = cut(
+      RatioBM30, 
+      breaks = c(-Inf, 5, 25, 50, 75, 100), 
+      labels = c(1, 2, 3, 4, 5))
+  )
+
+#-----Stades de d\u00E9composition
+t3 <- 
+  psdrfDispHabitatBM_StadeD %>% 
+  filter(NumDisp == Choix & Cycle == ChoixCycle) %>%
+  select(NumDisp, Disp, Habitat, Cycle, StadeD, VhaBMT) %>%
+  group_by(NumDisp, Disp, Habitat, Cycle) %>%
+  mutate(
+    Vha = VhaBMT, 
+    VhaTot = sum(Vha, na.rm = T), 
+    RatioBMD = Vha / VhaTot * 100, 
+    NoteRatioBMD = ifelse(RatioBMD > 5, 1, 0)
+  ) %>%
+  group_by(NumDisp, Disp, Habitat, Cycle) %>%
+  summarise(NoteBMD = max(cumsum(NoteRatioBMD))) %>%
+  ungroup()
+
+#---------- Structure horizontale :
+#----- Diversit\u00E9 des classes de diam\u00E8tre :
+t4 <- 
+  psdrfDispHabitatFpied_Classe %>% 
+  filter(
+    NumDisp == Choix & Cycle == ChoixCycle & 
+      !is.na(Gha) & Gha!= 0
+  ) %>%
+  select(NumDisp, Habitat, Cycle, Classe, Gha) %>% 
+  rename(GhaArbres = Gha)
+
+df <- 
+  psdrfDispHabitatTaillis_Classe %>% 
+  filter(
+    NumDisp == Choix &
+      Cycle == ChoixCycle &
+      !is.na(Vha) & Vha != 0
+  ) %>% 
+  select(NumDisp, Cycle, Habitat, Classe, Gha)
+
+t4 <- 
+  t4 %>% 
+  full_join(df, by = c("NumDisp", "Habitat", "Classe", "Cycle")) %>% 
+  rename(GhaTaillis = Gha) %>% 
+  mutate(
+    GhaArbres = ifelse(is.na(GhaArbres), 0, GhaArbres),
+    GhaTaillis = ifelse(is.na(GhaTaillis), 0, GhaTaillis),
+    Gha = GhaArbres + GhaTaillis
+  ) %>% 
+  group_by(NumDisp, Habitat, Cycle) %>%
+  mutate(GhaTot = sum(Gha, na.rm = T)) %>%
+  ungroup() %>%
+  data.frame()
+
+TabSav <- t4
+t4 <- 
+  t4 %>% 
+  mutate(
+    RatioGha = Gha / GhaTot * 100,
+    NoteRatioGha = ifelse(RatioGha > 5, 1, 0)
+  ) %>% 
+  group_by(NumDisp, Habitat, Cycle) %>%
+  summarise(CumGha = max(cumsum(NoteRatioGha), na.rm = T)) %>%
+  ungroup() %>%
+  mutate(
+    Note = cut(
+      CumGha, 
+      breaks = c(-Inf, 3, 4, 5, 6, +Inf), 
+      labels = c(1, 2, 3, 4, 5), 
+      right = F
+    )
+  ) %>% 
+data.frame()
+
+#----- % de TGB (% de G):
+t5 <- 
+  TabSav %>% 
+  mutate(
+    Cat = cut(
+      Classe, 
+      breaks = c(-Inf, 17.5, 27.5, 47.5, 67.5, +Inf), 
+      labels = c("PER", "PB", "BM", "GB", "TGB")
+    )
+  ) %>% 
+  group_by(NumDisp, Habitat, Cycle, Cat, GhaTot) %>% 
+  summarise(Gha = sum(Gha, na.rm = T)) %>% 
+  ungroup() %>% 
+  # Attention : erreur au niveau du dispositif 84 : NA rep\u00E9r\u00E9  =>
+  filter(!is.na(Cat)) %>% 
+  # Calcul du ratio :
+  mutate(RatioTGB = Gha / GhaTot * 100) %>% 
+  filter(Cat == "TGB") %>% 
+  mutate(
+    NoteRatioTGB = cut(
+      RatioTGB, 
+      breaks = c(-Inf, 0, 5, 10, 15, +Inf), 
+      labels = c(1, 2, 3, 4, 5), 
+      right = F
+    )
+  )
+
+# Assemblage pour radar :
+TabRadar <- 
+  t1[, c("NumDisp", "Habitat", "Cycle", "NoteRatioBMT")] %>% 
+  full_join(
+    t2[, c("NumDisp", "Habitat", "Cycle", "NoteRatioBM30")],
+    by = c("NumDisp", "Habitat", "Cycle")
+  ) %>% 
+  full_join(t3, by = c("NumDisp", "Habitat", "Cycle")) %>% 
+  full_join(
+    t4[, c("NumDisp", "Habitat", "Cycle", "Note")],
+    by = c("NumDisp", "Habitat", "Cycle")
+  ) %>% 
+  full_join(
+    t5[, c("NumDisp", "Habitat", "Cycle", "NoteRatioTGB")],
+    by = c("NumDisp", "Habitat", "Cycle")
+  ) %>% 
+  mutate(
+    NoteRatioBMT = ifelse(is.na(NoteRatioBMT), 1, NoteRatioBMT),
+    NoteRatioBM30 = ifelse(is.na(NoteRatioBM30), 1, NoteRatioBM30),
+    NoteRatioTGB = ifelse(is.na(NoteRatioTGB), 1, NoteRatioTGB),
+    Note = ifelse(is.na(Note), 1, Note),
+    NoteBMD = ifelse(is.na(NoteBMD), 1, NoteBMD),
+    
+    NoteRatioBMT = factor(NoteRatioBMT, levels = c("1", "2", "3", "4", "5")),
+    NoteRatioBM30 = factor(NoteRatioBM30, levels = c("1", "2", "3", "4", "5")),
+    NoteRatioTGB = factor(NoteRatioTGB, levels = c("1", "2", "3", "4", "5")),
+    Note = factor(Note, levels = c("1", "2", "3", "4", "5"))
+    # NoteBMD = factor(NoteBMD, levels = c("1", "2", "3", "4", "5"))
+    ) %>% 
+  distinct()
+
+#-------------------- Graphiques :
+# Preparation :
+library(fmsb)
+maxmin <- data.frame(
+  BMort = c(5, 0), 
+  BMort30 = c(5, 0), 
+  StadeD = c(5, 0), 
+  DivClasses = c(5, 0), 
+  PartTGB = c(5, 0))
+
+TabRadar <- 
+  TabRadar %>% 
+  rename(
+    BMort = NoteRatioBMT,
+    BMort30 = NoteRatioBM30,
+    StadeD = NoteBMD,
+    DivClasses = Note,
+    PartTGB = NoteRatioTGB
+  )
+
+
+ListHabitat <- unique(TabRadar$Habitat) # Liste des habitats \u00E0 repr\u00E9senter.
+ListDat <- c()
+Count = 0
+for (hab in ListHabitat) {
+  Count = Count+1
+  # hab <- ListHabitat[1]
+  temp <- TabRadar[TabRadar$Habitat == hab, c("BMort", "BMort30", "StadeD", "DivClasses", "PartTGB")]
+
+  dat <- rbind(maxmin, temp)
+for (i in 1:dim(dat)[2]) {
+  dat[, i] <- as.numeric(dat[, i])
+}
+ListDat <- c(ListDat, list(dat))
+}
+
+NbSheet = ceiling(length(ListDat)/6)
+# ListDat <- ListDat[1]
+if (length(ListDat) > 1) {
+  Count2 = 0
+  src2 <- c()
+  for (k in 1:NbSheet) {
+    if (k == 1) {
+     src2 <- paste0(
+"
+\\clearpage
+\\begin{figure}
+\\centering{
+")
+
+    } else {
+    src2 <- paste0(src2, 
+"
+\\clearpage
+\\begin{figure}
+\\ContinuedFloat
+\\centering{
+")
+    }
+src2 <- paste0(src2, 
+"\\subfloat[Radars ", k, "/", NbSheet, "]{\\includegraphics[width = \\maxwidth]{Figures/Cycle", ChoixCycle, "/ConservHabitats2", ChoixCycle, "-", k, "}}\\\\
+\\caption{Evaluation de la structure foresti\u00E8re au regard de l'\u00E9tat de conservation (pour les diff\u00E9rents habitats \u00E9chantillonn\u00E9s).}")
+# \\label{ConservHabitats2", ChoixCycle, "-", k, "}}
+if (k!= NbSheet) {
+  src2 <- paste0(src2, 
+"
+}
+\\end{figure}
+")
+} else {
+  src2 <- paste0(src2, 
+"
+\\label{fig:ConservHabitats2", ChoixCycle, "}
+}
+\\end{figure}
+")
+}
+
+
+    if (k*6 < length(ListDat)) {
+    ListDat_temp = ListDat[(Count2+1):(k*6)]
+    ListHabitat_temp = ListHabitat[(Count2+1):(k*6)]
+    } else {
+    ListDat_temp = ListDat[(Count2+1):length(ListDat)]
+    ListHabitat_temp = ListHabitat[(Count2+1):length(ListDat)]
+    }
+
+  Slot <- ceiling(length(ListDat_temp)/2)
+TabSplit <- data.frame(xmin = rep(c(0, 0.525), Slot), 
+                       xmax = rep(c(0.475, 1), Slot), 
+                       ymin = sort(rep(seq(1, 0, -1/Slot)[2:(Slot+1)], 2), decreasing = T), 
+                       ymax = sort(rep(seq(1, 0, -1/Slot)[1:Slot], 2), decreasing = T))
+magnif <- data.frame(cex.main = 0.1, calcex = 0.13, vlcex = 0.13) #changer l'\u00E9chelle de repr\u00E9sentation... faire une table avec les bonnes \u00E9chelles au fur et \u00E0 mesure des exp\u00E9riences.
+magnif <- 1-magnif*floor(length(ListDat_temp)/2+0.5)
+
+TabSplit <- TabSplit[1:length(ListDat_temp), ]
+
+for (i in 1:dim(TabSplit)[1]) {
+# for (i in (Count2+1):(k*6)) {
+  hab <- ListHabitat_temp[i]
+  NbPlacHab <- dim(Placettes_temp[Placettes_temp$Habitat == hab, ])[1]
+  # if (i == 1) {
+  if (i == 1) {
+    par(mar = c(0, 0, 1, 0), family = "Times", cex.main = magnif$cex.main, fig = TabSplit[i, ], mgp = c(5, 5, 5)) #, family = "Times"
+radarchart(as.data.frame(ListDat_temp[i]), axistype = 1, 
+           pty = 32, pcol = "black", 
+           plty = 1, pdensity = 50, plwd = 0.3, pfcol = "salmon", 
+           title = paste0("Habitat ", hab), 
+           centerzero = T, seg = 5, caxislabels = c(0, 1, 2, 3, 4, 5), calcex = magnif$calcex, 
+           vlcex = magnif$vlcex, vlabels = c("Rapport :\nBMort/BTotal", 
+                                "\b\bRapport :\n\b\b\bBMort>30 /\n\b\b\bBMort total", 
+                                "Stades de \npourriture pr\u00E9sents", 
+                                "Diversit\u00E9 des \nclasses de diam\u00E8tre ", 
+                                "Part de TGB             "))
+text(0.75, 0.9, paste0("Nombre de \n placettes : ", NbPlacHab), cex = 0.75, col = "firebrick")
+  } else {
+    par(mar = c(0, 0, 1, 0), family = "Times", cex.main = magnif$cex.main, fig = TabSplit[i, ], mgp = c(5, 5, 5), new = T) #, family = "Times"
+radarchart(ListDat_temp[[i]], axistype = 1, 
+           pty = 32, pcol = "black", 
+           plty = 1, pdensity = 50, plwd = 0.3, pfcol = "salmon", 
+           title = paste0("Habitat ", hab), 
+           centerzero = T, seg = 5, caxislabels = c(0, 1, 2, 3, 4, 5), calcex = magnif$calcex, 
+           vlcex = magnif$vlcex, vlabels = c("Rapport :\tBMort/BVivant", 
+                                 "\b\bRapport :\n\b\b\bBMort>30 /\n\b\b\bBMort total", 
+                                "Stades de \nd\u00E9compositions pr\u00E9sents", 
+                                "Diversit\u00E9 des \nclasses de diam\u00E8tre ", 
+                                "Part de TGB             "))
+text(0.75, 0.9, paste0("Nombre de \n placettes : ", NbPlacHab), cex = 0.75, col = "firebrick")
+  }
+}
+
+    Count2 = Count2+length(ListDat_temp)
+    # cat("\\clearpage")
+#     print(paste0("\\\\begin{knitrout}
+# \\definecolor{shadecolor}{rgb}{0.969, 0.969, 0.969}\\color{fgcolor}\\begin{figure}[h]
+#
+# {\\centering \\includegraphics[width = \\maxwidth]{Figures/Cycle", ChoixCycle, "1/ConservHabitats11-", k, "}
+# \\clearpage
+# }"))
+  }
+} else {
+   src2 <- paste0(
+"
+\\clearpage
+\\begin{figure}
+\\centering{
+\\subfloat[Radar 1/1]{\\includegraphics[width = \\maxwidth]{Figures/Cycle", ChoixCycle, "/ConservHabitats2", ChoixCycle, "-1}}\\\\
+
+\\caption{Evaluation de la structure foresti\u00E8re au regard de l'\u00E9tat de conservation (pour les diff\u00E9rents habitats \u00E9chantillonn\u00E9s).}")
+
+   # Preparation :
+maxmin <- data.frame(
+  BMort = c(5, 0), 
+  BMort30 = c(5, 0), 
+  StadeD = c(5, 0), 
+  DivClasses = c(5, 0), 
+  PartTGB = c(5, 0))
+
+# names(TabRadar)[match(c("NoteRatioBMT", "NoteRatioBM30", "NoteBMD", "Note", "NoteRatioTGB"), 
+#                       names(TabRadar))] <- c("BMort", "BMort30", "StadeD", "DivClasses", "PartTGB")
+hab <- unlist(ListHabitat)
+NbPlacHab <- dim(Placettes_temp[Placettes_temp$Habitat == hab, ])[1]
+TabRadar <- TabRadar[, c("BMort", "BMort30", "StadeD", "DivClasses", "PartTGB")]
+
+# dat1 <- rbind(maxmin, TabRadar)
+dat1 <- rbind(maxmin, TabRadar)
+for (i in 1:dim(dat1)[2]) {
+  dat1[, i] <- as.numeric(dat1[, i])
+}
+library(fmsb)
+par(mar = c(0, 0, 1, 0), family = "Times", cex.main = 1, fig = c(0, 1, 0, 1), mgp = c(5, 5, 5))
+radarchart(dat1, axistype = 1, 
+           pty = 32, pcol = "black", 
+           plty = 1, pdensity = 50, plwd = 0.3, pfcol = "salmon", 
+           title = paste0("Habitat ", hab), 
+           centerzero = T, seg = 5, caxislabels = c(0, 1, 2, 3, 4, 5), calcex = 0.8, 
+           vlcex = 0.85, vlabels = c("Rapport :\nBMort/BTotal", 
+                                "Rapport :\nBMort>30/BMort total", 
+                                "Stades de \npourriture pr\u00E9sents", 
+                                "Diversit\u00E9 des \nclasses de diam\u00E8tre ", 
+                                "Part de TGB"))
+text(0.75, 0.9, paste0("Nombre de \n placettes : ", NbPlacHab), cex = 0.75, col = "firebrick")
+}
+# cat(src2)
+} else {
+  src2 <- c()
+}
+  # else {print("Il y a des donn\u00E9es d'habitats vides")}
+# }
+# load("Tables/psdrfTablesElaborees.RData")
+# for(i in 1:length(Tableaux)) {assign(names(Tableaux)[i], Tableaux[[i]])}
+# ChoixCycle <- ChoixCycle+1
+
+@
+% \centering \includegraphics[width = \maxwidth]{\Sexpr{paste0(repFigures, "Cycle", ChoixCycle, "/ConservHabitats2{{x}}-1")}}
+% \centering \includegraphics[width = \maxwidth]{\Sexpr{paste0(repFigures, "Cycle", ChoixCycle, "/ConservHabitats2{{x}}-2")}}
+% \centering \includegraphics[width = \maxwidth]{\Sexpr{paste0(repFigures, "Cycle", ChoixCycle, "/ConservHabitats2{{x}}-3")}}
+
+\Sexpr{src2}
+
+% \begin{figure}
+% \centering{
+% \subfloat[Radar 1]{\includegraphics[width = \maxwidth]{\Sexpr{paste0("Figures/Cycle", ChoixCycle, "/ConservHabitats2{{x}}-1")}}}
+% \label{ConservHabitats2{{x}}}
+% \caption{Evaluation de la structure foresti\u00E8re au regard de l'\u00E9tat de conservation (pour les diff\u00E9rents habitats \u00E9chantillonn\u00E9s).}
+% }
+% \end{figure}
+% \clearpage
+%
+% \begin{figure}
+% \ContinuedFloat
+% \centering{
+% \subfloat[Radar 2]{\includegraphics[width = \maxwidth]{\Sexpr{paste0("Figures/Cycle", ChoixCycle, "/ConservHabitats2{{x}}-2")}}}
+% \label{ConservHabitats2{{x}}}
+% \caption{Evaluation de la structure foresti\u00E8re au regard de l'\u00E9tat de conservation (pour les diff\u00E9rents habitats \u00E9chantillonn\u00E9s).}
+% }
+% \end{figure}
+% \clearpage
+%
+% \begin{figure}
+% \ContinuedFloat
+% \centering{
+% \subfloat[Radar 3]{\includegraphics[width = \maxwidth]{\Sexpr{paste0("Figures/Cycle", ChoixCycle, "/ConservHabitats2{{x}}-3")}}}
+% \label{ConservHabitats2{{x}}}
+% \caption{Evaluation de la structure foresti\u00E8re au regard de l'\u00E9tat de conservation (pour les diff\u00E9rents habitats \u00E9chantillonn\u00E9s).}
+% }
+% \end{figure}
+
+
+
+% \begin{figure}
+% \centering{
+% \subfloat[Radar 1\label{fig:ConservHabitats21}]{\includegraphics[width = \maxwidth]{Figures/Cycle1/ConservHabitats21-1}}
+% \caption{Evaluation de la structure forestière au regard de l'état de conservation (pour les différents habitats échantillonnés).}
+% }
+% \end{figure}
+% \clearpage
+%
+% \begin{figure}
+% \ContinuedFloat
+% \centering{
+% \subfloat[Radar 1\label{fig:ConservHabitats21}]{\includegraphics[width = \maxwidth]{Figures/Cycle1/ConservHabitats21-2}}
+% \caption{Evaluation de la structure forestière au regard de l'état de conservation (pour les différents habitats échantillonnés).}
+% }
+% \end{figure}
+% \clearpage
+% \begin{figure}
+% \ContinuedFloat
+% \centering{
+% \subfloat[Radar 1\label{fig:ConservHabitats21}]{\includegraphics[width = \maxwidth]{Figures/Cycle1/ConservHabitats21-3}}
+% \label{fig:ConservHabitats21}
+% \caption{Evaluation de la structure forestière au regard de l'état de conservation (pour les différents habitats échantillonnés).}
+% }
+% \end{figure}
+
+<<ConservHabitats2Bis{{x}}, echo = F, cache = F, fig.width = '\\textwidth', fig.height = 8, fig.cap =  "Evaluation de la structure foresti\u00E8re au regard de l'\u00E9tat de conservation (pour les diff\u00E9rents habitats \u00E9chantillonn\u00E9s).", fig.pos = 'h', comment = F, error = F, include = F, eval = F >>= 
+# ConservHabitats2Bis, 
+# tk_messageBox(type = "ok", 
+#               message = "ConservHabitats2Bis")
+# if (!all(is.na(Placettes$Habitat[Placettes$NumDisp == Choix]))) {
+if (!is.element(NA, Placettes$Habitat[Placettes$NumDisp == Choix])) {
+  if (length(unique(Placettes$Habitat[Placettes$NumDisp == Choix])) > 1) {
+    
+    tPrec <- select(psdrfDispHabitatFpied_, NumDisp, Habitat, Cycle, Vha) %>%
+      filter(NumDisp == Choix & !is.na(Vha) & Vha!= 0) %>%
+      rename(VhaPrecomptables = Vha)
+    tTaillis <- select(psdrfDispHabitatTaillis_, NumDisp, Habitat, Cycle, Vha) %>%
+      filter(NumDisp == Choix & !is.na(Vha) & Vha == 0) %>%
+      rename(VhaTaillis = Vha)
+    tBMP <- select(psdrfDispHabitatBMP_, NumDisp, Habitat, Cycle, Vha) %>%
+      filter(NumDisp == Choix & !is.na(Vha) & Vha!= 0) %>%
+      rename(VhaBMP = Vha)
+    tBMS <- select(psdrfDispHabitatBMP_, NumDisp, Habitat, Cycle, Vha) %>%
+      filter(NumDisp == Choix & !is.na(Vha) & Vha!= 0) %>%
+      rename(VhaBMS = Vha)
+    
+    t <- full_join(tPrec, tTaillis) %>%
+      full_join(tBMP) %>%
+      full_join(tBMS) %>%
+      replace(is.na(.), 0) %>%
+      mutate(BVivantTot = VhaPrecomptables+VhaTaillis, 
+             BMortTot = VhaBMP+VhaBMS, 
+             BTot = BVivantTot+BMortTot, 
+             RatioBMBTot = BMortTot/BTot*100, 
+             NoteRatioBMBTot = cut(RatioBMBTot, 
+                                 breaks = c(-Inf, 3, 5, 10, 15, 100), 
+                                 labels = c(1, 2, 3, 4, 5)))
+    
+    #----- Calcul des ensembles :
+    # t$BVivantT <- rowSums(t[, c("VhaArbres", "VhaTaillis")], na.rm = T)
+    # t$BMortT <- rowSums(t[, c("VhaBMP", "VhaBMS")], na.rm = T)
+    # t$BTot <- rowSums(t[, c("BVivantT", "BMortT")], na.rm = T)
+    #
+    # #---------- Notation Bois Mort :
+    # #----- Ratio volume bois mort sur volume bois total
+    # t1 <- t[, c("NumDisp", "Habitat", "Cycle", "BMortT", "BTot")]
+    # t1$RatioBMT <- with(t1, BMortT/BTot*100)
+    # t1$NoteRatioBMT <- cut(t1$RatioBMT, breaks = c(-Inf, 3, 5, 10, 15, 100), labels = c(1, 2, 3, 4, 5)) #Rqe : 1er intervale = ]-Inf;3]. right = F pour changer
+    t1 <- select(t, NumDisp, Habitat, Cycle, BMortTot, BTot, RatioBMBTot, NoteRatioBMBTot)
+    
+    #----- % de bois mort > 30 cm
+    t2 <- filter(psdrfDispHabitatBM_, NumDisp == Choix) %>%
+      mutate(RatioBM30 = VPsup+VSsup/VhaBM*100, 
+             RatioBM30 = cut(RatioBM30, 
+                           breaks = c(-Inf, 5, 25, 50, 75, 100), 
+                           labels = c(1, 2, 3, 4, 5)))
+    
+    #-----Stades de d\u00E9composition
+    t3 <- filter(psdrfDispHabitatBM_StadeD, NumDisp == Choix) %>% # Attention valeur vide rep\u00E9r\u00E9e dans psdrfDispBM_ pour Combe Lavaux. Regarder pourquoi
+      group_by(NumDisp, Habitat, Cycle, StadeD) %>%
+      summarise(Vha = sum(Vha, na.rm = T)) %>%
+      ungroup() %>%
+      group_by(NumDisp, Habitat, Cycle) %>%
+      mutate(VhaTot = sum(Vha, na.rm = T)) %>%
+      ungroup() %>%
+      mutate(RatioStadeDBM = Vha/VhaTot*100, 
+             NoteRatioStadeDBM = ifelse(RatioStadeDBM>5, 1, 0)) %>%
+      group_by(NumDisp, Cycle, Habitat) %>%
+      summarise(NoteRatioStadeDBM = sum(NoteRatioStadeDBM)) %>%
+      ungroup()
+    
+    # t3 <- ddply(t3, .(NumDisp, Habitat, Cycle, StadeD), summarize, 
+    #             Vha = sum(Vha))
+    # t3 <- ddply(t3, .(NumDisp, Habitat, Cycle), mutate, 
+    #             VhaTot = sum(Vha))
+    # t3$RatioBMD <- with(t3, Vha/VhaTot*100)
+    # t3$NoteRatioBMD <- ifelse(t3$RatioBMD > 5, 1, 0)
+    # t3 <- ddply(t3, .(NumDisp, Cycle, Habitat), summarize, 
+    #                     NoteBMD = max(cumsum(NoteRatioBMD)))
+    
+    #---------- Structure horizontale :
+    tPrec2 <- select(psdrfDispHabitatFpied_Classe, NumDisp, Habitat, Cycle, Classe, Gha) %>%
+      filter(NumDisp == Choix & !is.na(Gha) & Gha!= 0) %>%
+      rename(GhaPrecomptables = Gha)
+    tTaillis2 <- select(psdrfDispHabitatTaillis_Classe, NumDisp, Habitat, Cycle, Classe, Gha) %>%
+      filter(NumDisp == Choix & !is.na(Gha) & Gha!= 0) %>%
+      rename(GhaTaillis = Gha)
+    
+    t4 <- full_join(tPrec2, tTaillis2) %>%
+      replace(is.na(.), 0) %>%
+      mutate(Gha = GhaPrecomptables+GhaTaillis) %>%
+      group_by(NumDisp, Habitat, Cycle) %>%
+      mutate(GhaTot = sum(Gha), 
+             RatioGha = Gha/GhaTot*100, 
+             NoteRatioGha = ifelse(RatioGha>5, 1, 0)) %>%
+      summarise(CumGha = sum(NoteRatioGha)) %>%
+      mutate(Note = cut(CumGha, 
+                      breaks = c(-Inf, 3, 4, 5, 6, +Inf), 
+                      labels = c(1, 2, 3, 4, 5), right = F)) %>%
+      ungroup()
+    # t4$Gha <- rowSums(t4[, c("GhaArbres", "GhaTaillis")], na.rm = T)
+    # t4 <- ddply(t4, .(NumDisp, Habitat, Cycle), mutate, 
+    #             GhaTot = sum(Gha))
+    # TabSav <- t4
+    # t4$RatioGha <- with(t4, Gha/GhaTot*100)
+    # t4$NoteRatioGha <- ifelse(t4$RatioGha > 5, 1, 0)
+    # t4 <- ddply(t4, .(NumDisp, Habitat, Cycle), summarize, 
+    #                     CumGha = max(cumsum(NoteRatioGha)))
+    # t4$Note <- cut(t4$CumGha, breaks = c(-Inf, 3, 4, 5, 6, +Inf), labels = c(1, 2, 3, 4, 5), right = F)
+    
+    #----- % de TGB (% de G):
+    t5 <- full_join(tPrec2, tTaillis2) %>%
+      replace(is.na(.), 0) %>%
+      mutate(Gha = GhaPrecomptables+GhaTaillis) %>%
+      group_by(NumDisp, Habitat, Cycle) %>%
+      mutate(GhaTot = sum(Gha), 
+             Cat = cut(Classe, 
+                     breaks = c(-Inf, 17.5, 27.5, 47.5, 67.5, +Inf), 
+                     labels = c("PER", "PB", "BM", "GB", "TGB"))) %>%
+      ungroup() %>%
+      group_by(NumDisp, Habitat, Cycle, Cat, GhaTot) %>%
+      summarise(Gha = sum(Gha)) %>%
+      filter(Cat == "TGB") %>%
+      mutate(RatioGhaTGB = Gha/GhaTot*100, 
+             NoteRatioGhaTGB = cut(RatioGhaTGB, 
+                                 breaks = c(-Inf, 0, 5, 10, 15, +Inf), 
+                                 labels = c(1, 2, 3, 4, 5), 
+                                 right = F)) %>%
+      ungroup()
+    
+    # t5 <- TabSav
+    # t5$Cat <- cut(t5$Classe, breaks = c(-Inf, 17.5, 27.5, 47.5, 67.5, +Inf), labels = c("PER", "PB", "BM", "GB", "TGB"))
+    # t5 <- summaryBy(Gha ~ NumDisp + Habitat + Cycle + Cat + GhaTot, data = t5, FUN = sum, na.rm = T, keep.names = T)
+    # # Attention : erreur au niveau du dispositif 84 : NA rep\u00E9r\u00E9  = >
+    # t5 <- t5[!is.na(t5$Cat), ]
+    # # Calcul du ratio :
+    # t5$RatioTGB <- with(t5, Gha/GhaTot*100)
+    # t5 <- t5[t5$Cat == "TGB", ]
+    # t5$NoteRatioTGB <- cut(t5$RatioTGB, breaks = c(-Inf, 0, 5, 10, 15, +Inf), labels = c(1, 2, 3, 4, 5), right = F)
+    
+    # Assemblage pour radar :
+    TabRadar <- merge(t1[, c("NumDisp", "Habitat", "Cycle", "NoteRatioBMBTot")], 
+                      t2[, c("NumDisp", "Habitat", "Cycle", "NoteRatioBM30")], 
+                      by = c("NumDisp", "Habitat", "Cycle"), all = T)
+    TabRadar <- merge(TabRadar, 
+                      t3, 
+                      by = c("NumDisp", "Habitat", "Cycle"), all = T)
+    TabRadar <- merge(TabRadar, 
+                      t4[, c("NumDisp", "Habitat", "Cycle", "Note")], 
+                      by = c("NumDisp", "Habitat", "Cycle"), all = T)
+    TabRadar <- merge(TabRadar, 
+                      t5[, c("NumDisp", "Habitat", "Cycle", "NoteRatioGhaTGB")], 
+                      by = c("NumDisp", "Habitat", "Cycle"), all = T)
+    TabRadar[is.na(TabRadar)] <- 1
+    TabRadar <- unique(TabRadar)
+    
+    #-------------------- Graphiques :
+    # Preparation :
+    library(fmsb)
+    maxmin <- data.frame(
+      BMort = c(5, 0), 
+      BMort30 = c(5, 0), 
+      StadeD = c(5, 0), 
+      DivClasses = c(5, 0), 
+      PartTGB = c(5, 0))
+    
+    
+    names(TabRadar)[match(c("NoteRatioBMBTot", 
+                            "NoteRatioBM30", 
+                            "NoteRatioStadeDBM", 
+                            "Note", 
+                            "NoteRatioGhaTGB"), 
+                          names(TabRadar))]      <- c("BMort", 
+                                                      "BMort30", 
+                                                      "StadeD", 
+                                                      "DivClasses", 
+                                                      "PartTGB")
+    
+    ListHabitat <- unique(TabRadar$Habitat) # Liste des habitats \u00E0 repr\u00E9senter.
+    ListDat <- c()
+    for (hab in ListHabitat) {
+      # hab <- ListHabitat[1]
+      temp <- TabRadar[TabRadar$Habitat == hab, c("BMort", "BMort30", "StadeD", "DivClasses", "PartTGB")]
+      
+      dat <- rbind(maxmin, temp)
+      for (i in 1:dim(dat)[2]) {
+        dat[, i] <- as.numeric(dat[, i])
+      }
+      ListDat <- c(ListDat, list(dat))
+    }
+    
+    if (length(ListDat) > 1) {
+      Slot <- ceiling(length(ListDat)/2)
+      TabSplit <- data.frame(xmin = rep(c(0, 0.525), Slot), 
+                             xmax = rep(c(0.475, 1), Slot), 
+                             ymin = sort(rep(seq(1, 0, -1/Slot)[2:(Slot+1)], 2), decreasing = T), 
+                             ymax = sort(rep(seq(1, 0, -1/Slot)[1:Slot], 2), decreasing = T))
+      magnif <- data.frame(cex.main = 0.1, calcex = 0.13, vlcex = 0.13) #changer l'\u00E9chelle de repr\u00E9sentation... faire une table avec les bonnes \u00E9chelles au fur et \u00E0 mesure des exp\u00E9riences.
+      magnif <- 1-magnif*floor(length(ListDat)/2+0.5)
+    }
+    TabSplit <- TabSplit[1:length(ListDat), ]
+    
+    for (i in 1:dim(TabSplit)[1]) {
+      hab <- ListHabitat[i]
+      NbPlacHab <- dim(Placettes_SUB[Placettes_SUB$Habitat == hab, ])[1]
+      if (i == 1) {
+        par(mar = c(0, 0, 1, 0), family = "Times", cex.main = magnif$cex.main, fig = TabSplit[i, ], mgp = c(5, 5, 5)) #, family = "Times"
+        radarchart(as.data.frame(ListDat[i]), axistype = 1, 
+                   pty = 32, pcol = "black", 
+                   plty = 1, pdensity = 50, plwd = 0.3, pfcol = "salmon", 
+                   title = paste0("Habitat ", hab), 
+                   centerzero = T, seg = 5, caxislabels = c(0, 1, 2, 3, 4, 5), calcex = magnif$calcex, 
+                   vlcex = magnif$vlcex, vlabels = c("Rapport :\nBMort/BTotal", 
+                                                 "\b\bRapport :\n\b\b\bBMort>30 /\n\b\b\bBMort total", 
+                                                 "Stades de \nd\u00E9compositions pr\u00E9sents", 
+                                                 "Diversit\u00E9 des \nclasses de diam\u00E8tre ", 
+                                                 "Part de TGB             "))
+        text(0.75, 0.9, paste0("Nombre de \n placettes : ", NbPlacHab), cex = 0.75, col = "firebrick")
+      } else {
+        par(mar = c(0, 0, 1, 0), family = "Times", cex.main = magnif$cex.main, fig = TabSplit[i, ], mgp = c(5, 5, 5), new = T) #, family = "Times"
+        radarchart(ListDat[[i]], axistype = 1, 
+                   pty = 32, pcol = "black", 
+                   plty = 1, pdensity = 50, plwd = 0.3, pfcol = "salmon", 
+                   title = paste0("Habitat ", hab), 
+                   centerzero = T, seg = 5, caxislabels = c(0, 1, 2, 3, 4, 5), calcex = magnif$calcex, 
+                   vlcex = magnif$vlcex, vlabels = c("Rapport :\tBMort/BVivant", 
+                                                 "\b\bRapport :\n\b\b\bBMort>30 /\n\b\b\bBMort total", 
+                                                 "Stades de \nd\u00E9compositions pr\u00E9sents", 
+                                                 "Diversit\u00E9 des \nclasses de diam\u00E8tre ", 
+                                                 "Part de TGB             "))
+        text(0.75, 0.9, paste0("Nombre de \n placettes : ", NbPlacHab), cex = 0.75, col = "firebrick")
+      }
+    }
+  }
+}
+@
+
+
+
+% \renewcommand\chaptername{Annexes}
+% \clearpage\thispagestyle{empty}

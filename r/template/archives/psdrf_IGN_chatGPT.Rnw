@@ -1,0 +1,506 @@
+<<Preparation_IGN{{x}}>>= 
+#chargement des donn\u00E9es
+# -- extraction des informations de x
+group <- "{{x}}"
+
+#load(file.path(repPSDRF, "tables/psdrfDonneesBrutes.Rdata"))
+
+
+tables_list<-c("psdrfDispTot_",
+               "psdrfDispTot_Essence",
+               "psdrfDispTot_Cat",
+               "psdrfDispBMS_")
+
+#psdrfDispTot_<-Tableaux$psdrfDispTot_
+#psdrfDispTot_Essence<- Tableaux$psdrfDispTot_Essence
+#psdrfDispTot_Cat<- Tableaux$psdrfDispTot_Cat
+#psdrfDispBMS_<- Tableaux$psdrfDispBMS_
+
+# filtre des données d'inventaire et de résultats
+prepare_tables_results <- 
+  prepare_tables(disp_num, group, tables_list, admin = Placettes_Sel)
+tables_needed <- prepare_tables_results[[1]]
+inventory_tables <- prepare_tables_results[[2]]
+
+# extraction des tables d'inventaire et de résultats
+for (i in 1:length(tables_needed)) {
+  assign(names(tables_needed)[i], tables_needed[[i]])
+}
+for (i in 1:length(inventory_tables)) {
+  assign(names(inventory_tables)[i], inventory_tables[[i]])
+}
+
+# -- répertoire des figures :
+# path
+output_dir <- file.path(repFigures, figure_path)
+# create directory
+dir.create(output_dir, showWarnings = F, recursive = T)
+# set chunck option
+opts_chunk$set(fig.path = output_dir, dev = 'jpeg')
+
+@
+
+<<Palette_IGN{{x}}>>= 
+
+# Palette cycles (si besoin plus tard)
+Palette_Cycles <- c("forestgreen", "dodgerblue3")
+
+#######################################################################
+# 1. IMPORTS INITIAUX
+#######################################################################
+
+Indices_IFN <- read.csv2(
+  "K:/EUGENIE/PSDRF/BDDFORET/PermPSDRF31/tables/IGN/Indice_GRECO_IFN.csv",
+  sep = ";", header = TRUE
+)
+
+Biais_BMS <- read.csv2(
+  "K:/EUGENIE/PSDRF/BDDFORET/PermPSDRF31/tables/IGN/Biais_BMS.csv",
+  sep = ";", header = TRUE
+)
+
+# Classes de densité
+Biais_BMS <- Biais_BMS %>%
+  mutate(N.ha = case_when(
+    N.ha < 350 ~ "faible",
+    N.ha >= 350 & N.ha <= 750 ~ "moyen",
+    TRUE ~ "fort"
+  ))
+
+# On conserve uniquement les colonnes utiles
+Indice_IFN_UT <- Indices_IFN[, c(1:6, 9, 10)]
+
+# Expansion croisée : toutes combinaisons densité × composition
+Indice_IFN_UT <- Indice_IFN_UT %>%
+  crossing(tibble(N.ha = c("faible", "moyen", "fort"))) %>%
+  crossing(tibble(Composition = c("Feuillus", "Conifère"))) %>%
+  mutate(type_peuplement = "mélangé")
+
+# Conversion
+Indice_IFN_UT[, 3:8] <- lapply(Indice_IFN_UT[, 3:8], as.numeric)
+
+
+#######################################################################
+# 2. CORRECTION DES DONNÉES IFN
+#######################################################################
+
+indices <- list(
+  list(nom = "Gha", transformation = "none"),
+  list(nom = "Gha_GB", transformation = "none"),
+  list(nom = "Vha_BMS", transformation = "log+1")
+)
+
+# Transformations
+log1p_tf  <- function(x) log(x + 1)
+inv_log1p_tf <- function(x) exp(x) - 1
+
+Indice_cor_IFN <- tibble()
+
+for (indice in indices) {
+  
+  nom <- indice$nom
+  transformation <- indice$transformation
+  col_biais <- paste0("biais_", gsub("_BMS", "", nom))
+  
+  tf <- switch(transformation, "log+1" = log1p_tf, "none" = identity)
+  inv_tf <- switch(transformation, "log+1" = inv_log1p_tf, "none" = identity)
+  
+  ic_col <- paste0(nom, "_ic")
+  ic_existe <- ic_col %in% names(Indice_IFN_UT)
+  
+  if (!(nom %in% names(Indice_IFN_UT))) next
+  
+  # Correction
+  if (col_biais %in% names(Biais_BMS)) {
+    data_corr <- Indice_IFN_UT %>%
+      left_join(Biais_BMS %>% select(GRECO, Composition, type_peuplement, N.ha, !!sym(col_biais)),
+                by = c("GRECO","Composition","type_peuplement","N.ha")) %>%
+      mutate(valeur_corrigee = case_when(
+        !is.na(.data[[nom]]) & !is.na(.data[[col_biais]]) ~
+          inv_tf(tf(.data[[nom]]) + ifelse(.data[[col_biais]] > 0,
+                                           abs(.data[[col_biais]]),
+                                           -abs(.data[[col_biais]]))),
+        TRUE ~ .data[[nom]]
+      ))
+  } else {
+    data_corr <- Indice_IFN_UT %>% mutate(valeur_corrigee = .data[[nom]])
+  }
+  
+  data_corr <- data_corr %>%
+    mutate(
+      ic = if (ic_existe) .data[[ic_col]] else NA_real_,
+      indice = nom
+    ) %>%
+    select(GRECO, indice, valeur_corrigee, ic, N.ha, Composition,
+           type_peuplement, periode)
+  
+  Indice_cor_IFN <- bind_rows(Indice_cor_IFN, data_corr)
+}
+
+Indice_cor_IFN <- Indice_cor_IFN %>%
+  separate(periode, into = c("annee_debut", "annee_fin"), sep = "-", convert = TRUE)
+
+
+
+#######################################################################
+# 3. IFN en format large
+#######################################################################
+
+make_ifn_block <- function(ind) {
+  df <- subset(Indice_cor_IFN, indice == ind) %>% select(-indice)
+  names(df)[names(df) == "valeur_corrigee"] <- paste0(ind, "_ifn")
+  names(df)[names(df) == "ic"] <- paste0("ic_", ind, "_ifn")
+  df
+}
+
+IFN_Gha    <- make_ifn_block("Gha")
+IFN_Gha_GB <- make_ifn_block("Gha_GB")
+IFN_Vha    <- make_ifn_block("Vha_BMS")
+
+IFN_tmp <- merge(
+  IFN_Gha, IFN_Gha_GB,
+  by = c("GRECO","Composition","N.ha","type_peuplement","annee_debut","annee_fin"),
+  all = TRUE
+)
+
+Indice_cor_IFN_wide <- merge(
+  IFN_tmp, IFN_Vha,
+  by = c("GRECO","Composition","N.ha","type_peuplement","annee_debut","annee_fin"),
+  all = TRUE
+)
+
+#######################################################################
+# 4. Préparation des données PSDRF
+#######################################################################
+
+PSDRF <- psdrfDispTot_
+Essences_maj_sites <- psdrfDispTot_Essence
+
+essence <- read.csv2(
+  "K:/EUGENIE/PSDRF/BDDFORET/PermPSDRF31/tables/IGN/Essence.csv",
+  sep = ";", dec = ",", header = TRUE
+)[, c(3, 7)]
+
+Essences_maj_sites <- merge(Essences_maj_sites, essence, by="Essence") %>%
+  mutate(composition = ifelse(Groupe == "Resineux", "Conifère", Groupe))
+
+N.ha_compo<-Essences_maj_sites %>% group_by(NumDisp,Cycle, composition) %>% summarise(Nha=sum(Nha))%>% group_by(NumDisp,Cycle)%>% mutate( max_nha=max(Nha))%>% filter(Nha==max_nha)%>% summarise(composition_dominante = ifelse(n() > 1, "Mixte", first(composition))) 
+#Ajout de trois niveaux de densité 
+N.ha_GRECO <- PSDRF %>% 
+  mutate(N.ha = case_when( 
+    Nha < 350 ~ "faible", 
+    Nha >= 350 & Nha <= 750 ~ "moyen", 
+    Nha > 750 ~ "fort" )) 
+
+N.ha_compo <-N.ha_compo %>% 
+  left_join(N.ha_GRECO%>%select("NumDisp","Cycle","N.ha"),
+            by=c("NumDisp","Cycle")) 
+
+#Choix d'une modalité pour type_peuplment =mélangé #CHANGER REP 
+#setwd('K:/Dossier Partage/PROJET FORETS/Observatoire Forêts Sentinelles/1. Outils/PSDRF/X_IGN/Integration_carnet/Donnees') 
+table_GRECO<-read.csv("K:/EUGENIE/PSDRF/BDDFORET/PermPSDRF31/tables/IGN/table_GRECO.csv", sep=";",header=T) 
+
+N.ha_compo<-N.ha_compo %>% 
+  left_join(table_GRECO, by="NumDisp") 
+
+N.ha_compo$type_peuplement<-"mélangé" ##Ajout des dates de relevés #normalement c'est chargé de base 
+
+#load('K:/Dossier Partage/PROJET FORETS/Observatoire Forêts Sentinelles/1. Outils/PSDRF/X_IGN/Integration_carnet/Donnees/psdrfCodes.Rdata')####A changer 
+Variables_PSDRF<-N.ha_compo %>% 
+  left_join(CyclesCodes%>%select(NumDisp,Cycle,DateIni), 
+            by= c("NumDisp", "Cycle"))%>% 
+  rename(Annee = DateIni) 
+
+##Sélection des variables d'intéret 
+Gha_GB_PSDRF<-psdrfDispTot_Cat%>% 
+  select(NumDisp,Cycle,Cat, Gha,Er_Gha)%>% 
+  filter(Cat %in% c("GB", "TGB"))%>% 
+  group_by(NumDisp,Cycle)%>% 
+  summarise(Gha_GB=sum(Gha)) 
+
+Vha_BMS_PSDRF<-psdrfDispBMS_%>% 
+  select(NumDisp,Cycle,Vha,Er_Vha)%>% 
+  rename(Vha_BMS=Vha) 
+
+Variables_PSDRF<-Variables_PSDRF%>% 
+  left_join(PSDRF%>%select(NumDisp,Disp, Cycle, Gha,Er_Gha), by=c("NumDisp","Cycle"))%>% 
+  left_join(Gha_GB_PSDRF, by= c("NumDisp","Cycle"))%>% 
+  left_join(Vha_BMS_PSDRF, by= c("NumDisp","Cycle"))%>% 
+  mutate(ic_Gha= Gha * (Er_Gha/100))%>% 
+  mutate(ic_Gha_GB=NA)%>% 
+  mutate(ic_Vha_BMS= Vha_BMS * (Er_Vha/100)) 
+
+##Selection du site d'étude## 
+Site_etude<-Variables_PSDRF %>% rename(Composition=composition_dominante)%>% mutate(Annee=as.numeric(Annee))
+
+#######################################################################
+# 5. RENAmmAGE DES COLONNES PSDRF
+#######################################################################
+
+Site_etude2 <- Site_etude %>%
+  rename(
+    Gha_psdrf = Gha,
+    Gha_GB_psdrf = Gha_GB,
+    Vha_BMS_psdrf = Vha_BMS,
+    ic_Gha_psdrf = ic_Gha,
+    ic_Gha_GB_psdrf = ic_Gha_GB,
+    ic_Vha_BMS_psdrf = ic_Vha_BMS
+  )
+
+Site_etude2 <- as.data.frame(Site_etude2, stringsAsFactors = FALSE)
+Site_etude2$Composition <- as.character(Site_etude2$Composition)
+Site_etude2$N.ha <- as.character(Site_etude2$N.ha)
+Site_etude2$type_peuplement <- as.character(Site_etude2$type_peuplement)
+
+
+#######################################################################
+# 6. FONCTION choix_periode_ifn
+#######################################################################
+
+choix_periode_ifn <- function(cands, indice) {
+
+  psdrf_col <- paste0(indice, "_psdrf")
+  ifn_col   <- paste0(indice, "_ifn")
+  ic_psdrf_col <- paste0("ic_", indice, "_psdrf")
+  ic_ifn_col   <- paste0("ic_", indice, "_ifn")
+
+  candidats <- Site_etude2 %>%
+    inner_join(
+      Indice_cor_IFN_wide,
+      by = c("GRECO", "Composition", "type_peuplement", "N.ha")
+    )
+  
+  candidats %>%
+    mutate(
+      inside = (annee_debut <= Annee & Annee <= annee_fin),
+      previous = (annee_fin < Annee),
+      next_ = (annee_debut > Annee),
+      
+      case_rank = case_when(
+        inside ~ 1L, previous ~ 2L, next_ ~ 3L, TRUE ~ 99L
+      ),
+      dist_years = case_when(
+        inside ~ 0,
+        previous ~ Annee - annee_fin,
+        next_ ~ annee_debut - Annee,
+        TRUE ~ Inf
+      ),
+      has_value = !is.na(.data[[ifn_col]])
+    ) %>%
+    group_by(GRECO, Composition, type_peuplement, `N.ha`, Annee) %>%
+    mutate(
+      any_non_na = any(has_value),
+      any_prev_or_next = any(previous | next_),
+      
+      include_rank = case_when(
+        any_non_na ~ if_else(has_value, 0L, 2L),
+        !any_non_na & any_prev_or_next & inside ~ 2L,
+        TRUE ~ 1L
+      )
+    ) %>%
+    arrange(include_rank, case_rank, dist_years,
+            annee_debut, annee_fin, .by_group = TRUE) %>%
+    slice(1L) %>%
+    ungroup() %>%
+    transmute(
+      indice = indice,
+      GRECO, Composition, type_peuplement, `N.ha`, Annee,
+      annee_debut, annee_fin,
+      regle_selection = case_when(
+        case_rank == 1L ~ "inside",
+        case_rank == 2L ~ "previous",
+        case_rank == 3L ~ "next",
+        TRUE ~ NA_character_
+      ),
+      dist_years,
+      valeur_psdrf = .data[[psdrf_col]],
+      valeur_ifn   = .data[[ifn_col]],
+      ic_psdrf     = .data[[ic_psdrf_col]],
+      ic_ifn       = .data[[ic_ifn_col]],
+      NumDisp_psdrf = NumDisp,
+      Cycle_psdrf   = Cycle
+    )
+}
+
+
+#######################################################################
+# 7. APPLICATION FINALE
+#######################################################################
+
+res_Gha     <- choix_periode_ifn(NULL, "Gha")
+res_Gha_GB  <- choix_periode_ifn(NULL, "Gha_GB")
+res_Vha_BMS <- choix_periode_ifn(NULL, "Vha_BMS")
+
+match_indices <- bind_rows(res_Gha, res_Gha_GB, res_Vha_BMS)
+
+#######################################################################
+# 8. Fonction graphique unique (plus de cycle)
+#######################################################################
+
+plot_all_GRECO <- function(df, FUN) {
+  # Retire d’abord les GRECO entièrement vides
+  grecos <- df %>% 
+    group_by(GRECO) %>% 
+    filter(!all(is.na(valeur))) %>%
+    pull(GRECO) %>% unique()
+  
+  # Si plus aucun GRECO valide → message propre
+  if (length(grecos) == 0) {
+    return(grid::textGrob("Aucune donnée disponible pour ce graphique"))
+  }
+  
+  grobs <- lapply(grecos, function(g) {
+    df_g <- df %>% filter(GRECO == g)
+    if (nrow(df_g) == 0) return(NULL)  # on ignore les vides
+    FUN(df, g)
+  })
+  
+  grobs <- grobs[!sapply(grobs, is.null)]
+  
+  if (length(grobs) == 0) {
+    return(grid::textGrob("Aucun graphique générable"))
+  }
+  
+  grid.arrange(grobs = grobs, ncol = 1)
+}
+
+
+ @
+\section{\Sexpr{section_str}}
+Un travail d’étude de comparabilité entre le PSDRF et l’IFN a été mené afin de rendre les données issues des deux protocoles directement comparables.
+Ce travail a mis en évidence l’existence de biais méthodologiques entre les protocoles, liés notamment aux différences de stratégie d’échantillonnage et méthodologiques.
+
+Pour neutraliser ces effets et permettre une comparaison objective, un facteur correctif adapté a été appliqué aux données IFN lorsque nécéssaire. Cette correction vise à compenser les différences systématiques d’estimation entre les deux protocoles, ce qui permet de mettre en évidence les similitudes ou différences entre les forêts décrites par l'un ou l'autre des protocoles.
+Pour illustrer ce point, on peut prendre l’exemple de l’inventaire du bois mort au sol. Pour le réaliser, l'IFN s'appui sur un transect de 12m, tandis que le PSDRF s'appui sur 3 transects de 20m pour inventorier le petit bois mort et sur une placette circulaire de 20m de rayon pour inventorier le gros bois. 
+Ces différences d'échantillonnages entrainent systématiquement des écart d'estimations. L’étude menée a permis d’identifier ces écarts et de les corriger pour permettre une comparaison fiable entre les deux sources de données.
+
+Ainsi, une fois les corrections appliquées, l'effet des protocoles est neutralisé: les caractéristiques des peuplements peuvent être comparées indépendamment du protocole utilisé pour les mesurer.
+
+Dans ce document, les données du site sont comparées aux données IFN agrégées à l'échelle de la GRECO, ce qui permet de comparer la forêt étudiée aux forêts de sa/ses GRECO.
+
+Dans le cas ou un site PSDRF est comparé à plusieurs GRECO, cela s’explique par son mode d’affectation géographique : les sites sont rattachés aux GRECO via les communes qui les accueillent, et certaines communes se situent à cheval sur plusieurs GRECO.
+Ainsi, lorsqu’un site apparaît associé à plusieurs GRECO, cela reflète simplement sa position administrative et géographique.
+
+\subsection{Comparaison de surfaces terrières d'arbres vivants}
+
+La figure \ref{fig:IGN_G_GGB{{x}}} compare les valeurs de surface terrière (G) et de surface terrière de gros bois d'un diamètre supérieur à 47,5 cm  (catérogie de diamètre gros bois et très gros bois) 
+entre les protocoles PSDRF et IFN. Les valeurs moyennes sont présentées pour chaque GRECO. 
+
+La couleur associée à la légende PSDRF permet de donner les valeurs moyennes du site. 
+
+<<IGN_G_GGB{{x}}, fig.pos="H", fig.height=4, results='hide',  fig.cap="Comparaison des surfaces terrières moyennes">>=
+
+compare_Gha <- match_indices %>%
+  filter(indice %in% c("Gha","Gha_GB"))
+
+compare_Gha_long <- bind_rows(
+  compare_Gha %>% transmute(GRECO, indice, protocole="PSDRF",
+                            valeur=valeur_psdrf, ic=ic_psdrf),
+  compare_Gha %>% transmute(GRECO, indice, protocole="IFN",
+                            valeur=valeur_ifn, ic=ic_ifn)
+)
+
+colors_protocole <- c("PSDRF"="#F4F1E4", "IFN"="#8AAC3E")
+
+# Plot_Gha_par_GRECO <- function(data, greco_value) {
+#   greco_data <- data %>% filter(GRECO == greco_value)
+#   
+#   ggplot(greco_data, aes(x = indice, y = valeur, fill = protocole)) +
+#     geom_bar(stat="identity", width=0.7, position=position_dodge(0.7)) +
+#     geom_errorbar(aes(ymin=valeur-ic, ymax=valeur+ic),
+#                   width=0.2, position=position_dodge(0.7)) +
+#     geom_text(aes(label=sprintf("%.2f", valeur)),
+#               vjust=2.2, position=position_dodge(0.7), size=4.5) +
+#     scale_fill_manual(values=colors_protocole) +
+#     scale_x_discrete(labels = c("Gha"="Total", "Gha_GB"="Gros bois\nTrès gros bois")) +
+#     labs(title=paste("GRECO =", greco_value),
+#          y="m²/ha", x="Surface terrière") +
+#     theme_minimal(base_size=12)
+# }
+
+print(plot_all_GRECO(compare_Gha_long, Plot_Gha_par_GRECO))
+
+
+@
+
+
+\subsection{Comparaison des volumes de bois morts au sol}
+La figure \ref{fig:IGN_V_BMS{{x}}} compare les valeurs de volume de bois mort au sol par hectare,tout diamètre confondu, entre les protocoles PSDRF et IFN.  
+Les valeurs moyennes sont présentées pour chaque GRECO. 
+
+La couleur associée à la légende PSDRF permet de donner les valeurs moyennes du site.
+
+
+
+<<IGN_V_BMS{{x}}, fig.pos="H", fig.height=4, results='hide',  fig.cap="Comparaison des volumes de bois mort">>=
+
+# 1. Préparation des données -------------------------------------------------
+
+compare_Vha <- match_indices %>%
+  filter(indice == "Vha_BMS") %>%
+  select(GRECO, valeur_psdrf, ic_psdrf, valeur_ifn, ic_ifn)
+
+# Mise en format long pour ggplot
+compare_Vha_long <- bind_rows(
+  compare_Vha %>% transmute(
+    GRECO,
+    protocole = "PSDRF",
+    valeur = valeur_psdrf,
+    ic = ic_psdrf,
+    indice = "Vha_BMS"
+  ),
+  compare_Vha %>% transmute(
+    GRECO,
+    protocole = "IFN",
+    valeur = valeur_ifn,
+    ic = ic_ifn,
+    indice = "Vha_BMS"
+  )
+)
+
+
+# 2. Fonction de plot pour un GRECO ------------------------------------------
+
+Plot_Vha_par_GRECO <- function(data, greco_value) {
+
+  greco_data <- data %>% filter(GRECO == greco_value)
+
+  # si tout est NA → renvoyer un message
+  if (all(is.na(greco_data$valeur))) {
+    return(grid::textGrob(paste("GRECO", greco_value, ": aucune donnée")))
+  }
+
+  ggplot(greco_data, aes(x = indice, y = valeur, fill = protocole)) +
+    geom_bar(stat = "identity", width = 0.6,
+             position = position_dodge(0.6)) +
+    geom_errorbar(aes(ymin = valeur - ic, ymax = valeur + ic),
+                  width = 0.2,
+                  position = position_dodge(0.6)) +
+    geom_text(aes(label = sprintf("%.2f", valeur)),
+              vjust = 2.2,
+              position = position_dodge(0.6),
+              size = 4.5) +
+    scale_fill_manual(values = colors_protocole) +
+    
+    # x vide mais obligatoire
+    scale_x_discrete(labels = "") +
+    
+    labs(
+      title = paste("GRECO =", greco_value),
+      y = "m³/ha",
+      x = "Volume de bois mort au sol"
+    ) +
+    theme_minimal(base_size = 12)
+}
+
+
+# 3. Génération du graphique final (un par GRECO ou message propre) -----------
+
+print(plot_all_GRECO(compare_Vha_long, Plot_Vha_par_GRECO))
+
+@
+
+
+\FloatBarrier
+
+{}

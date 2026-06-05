@@ -1,0 +1,244 @@
+\documentclass[a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{colortbl, xcolor}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usepackage{fancyvrb}
+\usepackage{rotating}
+\usepackage{multido}
+\usepackage{booktabs}
+\usepackage{placeins}
+\usepackage{graphicx}
+\usepackage{helvet}
+
+\voffset -3.5cm
+\hoffset -2cm
+\oddsidemargin 0.5cm
+\evensidemargin 0cm
+\textwidth 19cm
+\topmargin 0cm
+\textheight 27.5cm
+\parindent 0cm
+\columnsep 0.7cm
+
+\begin{document}
+\DefineVerbatimEnvironment{Sinput}{Verbatim}{formatcom = {\color[rgb]{0, 0, 0.56}}}
+
+
+\newcolumntype{P}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{M}[1]{>{\centering\arraybackslash}m{#1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash }b{#1}}
+
+\begin{center}
+<<OptionsGenerales, include=FALSE>>=
+opts_knit$set(root.dir = '..') # evaluate fig.cap after the chunk
+# opts_chunk$set(fig.path=paste0(repFigures,"Cycle",ChoixCycle,"/"), dev='pdf')
+@
+
+<<Preparation, echo=F, warning=FALSE, message=F>>=
+library(xtable)
+library(tcltk)
+library(stringr)
+library(dplyr)
+# ------------------------------------------- Paramètres
+# ech = 1 # permet de changer l'échelle du tableau de données
+NbLignes = 42 # nombres de lignes du tableau par page
+# ------------------------ Choix de la réserve et import ----------
+# -------Extraction ------
+df_Trad <- data.frame(UTF8=c("#","{","}","$","_","&","\u0153","œ","oe",
+                             "æ","«","»","“","”","n°","N°",
+                             "%","‰","€",
+                             "^","~"),
+                      LaTeX=c("\\#","\\{","\\}","\\$","\\_","\\&","\\oe ","\\oe ","\\oe ",
+                              "\\ae ","\\og ","\\fg{}","``","''","\\no ","\\No ",
+                              "\\%","\\textperthousand","\\texteuro",
+                              "\\textasciicircum","\\textasciitilde"),
+                      nchar_suppl=c(2,2,2,2,2,2,4,4,3,
+                                    4,4,5,2,2,3,3,
+                                    2,16,9,
+                                    16,15),
+                      stringsAsFactors=F)
+# ----- Fonction conversion caractères UTF8 en LaTeX :
+utf8_To_LateX <- function(vector,df_Trad) {
+  for (i in 1:dim(df_Trad)[1]) {
+    vector <- gsub(df_Trad$UTF8[i],df_Trad$LaTeX[i],
+                   vector,fixed=T)
+  }
+  return(vector)
+}
+
+# ----- Fonction compte des caractères de conversion UTF8 en LaTeX :
+utf8_To_LateXnchar <- function(vector,vector_base,df_Trad) {
+  for (i in 1:dim(df_Trad)[1]) {
+    vector <- ifelse(grepl(df_Trad$LaTeX[i],vector_base,fixed=T),
+                     df_Trad$nchar_suppl[i],vector)
+  }
+  return(vector)
+}
+
+Nom <- Dispositifs$Nom[which(Dispositifs$NumDisp==disp_num)]
+DernierCycle <- max(Placettes$Cycle[Placettes$NumDisp==disp_num], na.rm=T)
+t1 <- filter(Reges,
+             NumDisp == disp_num & Cycle==DernierCycle) %>%
+  dplyr::select(NumPlac, SsPlac, Cycle, Essence,
+         Recouv, Class1, Class2, Class3,# Total,
+         Taillis, Abroutis, Observation)
+
+# Détection s'il existe des NumPlac avec des caractères :
+t <- Placettes[Placettes$NumDisp==disp_num,]
+pos <- c()
+for (i in 1:length(t$NumPlac)) {
+  if (is.element(TRUE,str_detect(t$NumPlac[i],c(letters,LETTERS)))) {
+    pos <- c(pos, i)
+  }
+}
+
+if (length(pos) == 0) { # pas de caractères, alors on peut trier par ordre numérique
+  t <- mutate(t,
+             NumPlac=as.numeric(t$NumPlac))
+  t1 <- mutate(t1,
+             NumPlac=as.numeric(t1$NumPlac))
+}
+# Rangement
+t1 <- arrange(t1,
+              NumPlac, SsPlac, Cycle, Essence)
+
+ListPlac <- sort(unique(t$NumPlac))
+@
+
+\renewcommand{\arraystretch}{1.3}  % changement : Hauteur des lignes passe de 1.4 à 1.3
+\setlength{\tabcolsep}{1pt} % Espace entre trait et texte d'une colonne
+
+
+<<Impression, echo=F, results='asis', fig.pos="H", comment=F, error=F, size='scriptsize', cache=F, out.width="\\textwidth">>=
+df <- mutate(t1,
+             NumPlac=NULL)
+
+df[,] <- NA
+
+  Pair = 1
+for (plac in ListPlac) {  # 131 74
+  # -------------- Extraction placette
+  tab <- filter(t1,
+                NumPlac==plac) %>%
+    mutate(NumPlac=NULL,
+    Observation=str_trim(Observation, "both"))
+  nb_temp <- dim(tab)[1]
+  if (nb_temp == 0) {
+    tab <- df[1:17,]
+    # tab <- df[1:NbLignes,]
+  } else {
+  tab <- rbind(tab, df[1:nb_temp,]) # rajout d'autant de lignes qu'au cycle précédent
+  }
+  
+  nb <- dim(tab)[1]
+  OverChar <- which(nchar(tab$Observation) > 14)
+  nb <- nb + length(OverChar)
+  NbSheet <- ceiling(nb/NbLignes)
+  # -------------- Remplissage entête
+  Count = 0
+  NbTableaux = ifelse(nb > 17,
+                      1, 2.3)
+  
+  for (j in 1:NbSheet) {
+    NomPlac <- paste0("Placette : ",plac," (",j,"/",NbSheet,")")
+    temp <- tab[(Count+1):(Count+NbLignes/NbTableaux),]
+    # ----- Gestion des lignes si trop de texte ----- #
+       temp <- mutate(temp,
+                   OverChar=ifelse(nchar(Observation) > 15, # Repère les chaines de caractère trop longues
+                                   ceiling(nchar(Observation) / 15)-0.34,
+                                   1), # * 3/4   * 9/10
+                   OverChar=ifelse(is.na(OverChar),1,OverChar),
+                   Count=cumsum(OverChar)) %>%
+      filter(Count <= NbLignes/NbTableaux) %>%
+      mutate(OverChar=NULL,
+             Count=NULL)
+    NbLignes2 <- dim(temp)[1]
+    
+    temp2 <- tab[(Count+1):(Count+NbLignes2),] %>%
+      mutate(Observation=ifelse(nchar(Observation) > 15, # Repère les chaines de caractère trop longues
+                                   paste0(str_sub(Observation,1,15)," ",str_sub(Observation,16,-1)),
+                                   Observation),
+             Observation=utf8_To_LateX(Observation,df_Trad),
+                Observation=tolower(Observation))
+    pos <- which(is.na(temp2$Cycle))
+    temp2$Cycle[pos] <- DernierCycle+1
+    rws <- seq(1, NbLignes2-1, by = 2)
+    col <- rep("\\rowcolor[gray]{0.95}", length(rws))
+    Count <- Count + dim(temp2)[1]
+
+    
+    # ------------------------------------------- Préparation de l'entête
+    titre <- data.frame(info1 = c(Nom,NomPlac),
+                        milieu = c("PSDRF : Fiche de Remesure régénération",NA),
+                        text2 = c("              Date :","Opérateurs :"),
+                        stringsAsFactors=F)
+
+    # -------------- Impression entête
+    if (NbTableaux == 1 & Pair!=1) {
+      cat("\\newpage")
+      # Pair = 0
+    }
+    Format1 <-c("M{0cm}","L{3.5cm}","M{11cm}","L{4cm}")
+    print(xtable(titre,
+                 align= Format1),
+          include.colnames=F,
+          # scalebox= ech,
+          include.rownames=F,
+          floating=F,
+          # latex.environments = "center",
+          table.placement="ht",
+          hline.after=NULL)
+
+
+    # -------------- Impression Données
+    Format2 <- c("|M{0cm}","|M{1cm}","|M{1.3cm}","|M{1.3cm}","|M{1.4cm}",#"|M{1.3cm}",
+                 rep("|M{1.3cm}",4),"|M{1.4cm}",
+                 "|M{2.7cm}|")
+    cat("\\vspace{0.4cm}
+
+    \\FloatBarrier")
+    df_print <- xtable(temp2,
+                 align=Format2,
+                 digits=c(rep(0,4),1,rep(0,6)))
+    print(xtable(temp2,
+                 align=Format2,
+                 digits=c(rep(0,4),1,rep(0,6))),
+          add.to.row = list(pos = as.list(rws),
+                            command = col),
+          # scalebox= ech,
+          include.rownames=F,
+          floating=F,
+          # latex.environments = "center",
+          hline.after=c(-1:NbLignes2),
+          sanitize.text.function=function(x){return(x)})
+    # cat("\\vspace{0.5cm}
+    #
+    # \\FloatBarrier")
+    # cat("\\newpage")
+    # cat("\\\\")
+      if (NbTableaux != 1 &
+          !str_sub(Pair, -1, -1) %in% c(0,2,4,6,8)) { # Test si Pair est pair ou non
+      cat("\\vspace{0.7cm}\\\\
+\\rule{\\textwidth}{1pt}
+\\vspace{0.2cm}
+
+    \\FloatBarrier")
+      }
+       if (NbTableaux != 1) {
+        Pair = Pair + 1
+       } else {
+      Pair = 3  # Eviter le Pair=1 car empêche la commande newpage => problème si après petit tableau
+    }
+  }
+}
+
+@
+\newpage
+\end{center}
+\end{document}

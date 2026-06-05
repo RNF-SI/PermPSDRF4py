@@ -1,0 +1,929 @@
+<<Preparation_Evol_Flux{{x}}>>= 
+#chargement des donn\u00E9es
+# -- extraction des informations de x
+group <- "{{x}}"
+
+#load(file.path(repPSDRF, "tables/psdrfDonneesBrutes.Rdata"))
+
+#library(dplyr)
+#library(ggplot2)
+#library(tidyr)
+#library(stringr)
+#library(gridExtra)
+
+# env <- new.env(); load(file.path(repPSDRF, "tables/psdrfDonneesBrutes.Rdata"), envir = env)
+# ValArbres <-env$ValArbres
+# IdArbres<-env$IdArbres
+# tabBMS30<-env$BMSsup30 #tabBMS30<-BMSsup30 
+# Placettes<-env$Placettes
+# 
+# 
+# rm(env)
+
+tables_list<-c("Placettes")
+
+prepare_tables_results <- 
+  prepare_tables(
+    disp_num, group, tables_list, admin = Placettes_Sel,
+    evol = T
+  )
+#tables_needed <- prepare_tables_results[[1]]
+inventory_tables <- prepare_tables_results[[2]]
+
+# extraction des tables d'inventaire et de résultats # TODO : à modifier ?
+for (i in 1:length(inventory_tables)) {
+  assign(names(inventory_tables)[i], inventory_tables[[i]])
+}
+
+Plac<-Placettes_SUB
+
+#Placettes_SUB <- Placettes
+  #tabPlac %>% 
+  #filter(NumPlac %in% group_plots) #%>% # & Cycle == ChoixCycle & ) %>% # TODO : intégrer résultats par placettes dans prepare_tables ?
+  #select(-NumPlac) %>%
+  #melt(id = c("NumDisp", "Cycle"))
+#Plac<-subset(Placettes, Gestion =="Géré")
+#Plac<-subset(Placettes, Gestion =="Non-géré")
+
+# -- répertoire des figures :
+# path
+output_dir <- file.path(repFigures, figure_path)
+# create directory
+dir.create(output_dir, showWarnings = F, recursive = T)
+# set chunck option
+opts_chunk$set(fig.path = output_dir, dev = 'png')
+
+# -- expression pour citer le sous-ensemble :
+quote_group <- with( df_Expr, quote[match(plot_group, group)] )
+
+
+@
+
+<<Palette_Evol_flux{{x}}>>= 
+
+# -- Palette Cycles
+Palette_Cycles <- c("forestgreen", "dodgerblue3")
+#names(Palette_Cycles) <- c(cycle_num-1, cycle_num)
+
+### FONCTION
+
+#fonction pour calculer les placettes remesur\u00E9es
+calcul_plac_remesure <- function(Arbres, BMP,Perches,Taillis,Placettes, cycle_num) {
+  
+  #Rassembler arbres, perche et taillis#
+  colonnes_bmp <- colnames(BMP)
+  Arbres_subset <- Arbres[, colonnes_bmp]
+  Perches_subset<-Perches[, colonnes_bmp]
+  Taillis_subset<-Taillis[, colonnes_bmp]
+
+  TabIni<-rbind(BMP, Arbres_subset,Perches_subset,Taillis_subset)
+  TabIni$IdPlac <- paste(TabIni$NumDisp, TabIni$NumPlac, sep = "_")
+  #completer les dataframe qui n'ont pas de EssRegPar définis par EssReg (par défaut)
+  if(all(is.na(TabIni$EssRegPar))) {
+   TabIni$EssRegPar <- TabIni$EssReg}
+  
+  #PLACETTE selectionnées groupes
+  Placettes$IdPlac<-paste(Placettes$NumDisp,Placettes$NumPlac,sep = "_")
+  TabIni<-subset(TabIni,IdPlac %in% unique(Placettes$IdPlac))
+  
+  #Gestion
+  TabGere<-subset(Placettes, Gestion=="G\u00E9r\u00E9")
+  TabNonGere<-subset(Placettes, Gestion=="Non-g\u00E9r\u00E9")
+  
+  TabIni$Gestion =NA
+  TabIni$Gestion <- ifelse(TabIni$IdPlac %in% TabGere$IdPlac,"G\u00E9r\u00E9",TabIni$Gestion)
+  TabIni$Gestion <- ifelse(TabIni$IdPlac %in% TabNonGere$IdPlac,"Non-g\u00E9r\u00E9",TabIni$Gestion)
+  
+  
+  #Cycle2
+  PlacCN <- subset(TabIni, Cycle == cycle_num)
+  return(list(TabIni=TabIni,PlacCN=PlacCN))
+  
+}
+
+#fonction pour cr\u00E9er les diff\u00E9rents tableaux des compartiments (vivant, mort, etc)
+flux_tab_debout<-function(TabIni,PlacCN,cycle_num){
+ #calcul des volumes individuels
+  TabIni$Vol<-TabIni$Vha/TabIni$Nha
+  TabIni$Cat <- factor(TabIni$Cat, levels = c("PER","PB","BM", "GB", "TGB"))
+  
+   #selection des arbres pr\u00E9sents dans les placettes remesur\u00E9es
+  IdArbresC12 <- subset(TabIni, IdPlac %in% unique(PlacCN$IdPlac))
+  TabC12 <- subset(TabIni, IdArbre %in% unique(IdArbresC12$IdArbre))
+  
+  #identifier les arbres vivants, exploit\u00E9s, coup\u00E9s aux diff\u00E9rents cycles
+  arbreC1 <- subset(TabC12, Cycle == cycle_num-1)
+  BMPC1 <- subset(arbreC1, !is.na(Type))
+  VivantC1 <- subset(arbreC1, is.na(Type))
+  ExploiteC1 <- subset(arbreC1, Coupe =="Exploité")#on ne met pas E car E est complété par défaut dans le script de calcul quand l'arbre n'est pas retrouvé
+  BMSC1 <- subset(arbreC1, Coupe %in%c("Chablis","C"))
+  
+  arbreC2 <- subset(TabC12, Cycle == cycle_num)
+  VivantC2 <- subset(arbreC2, is.na(Type))
+  BMPC2 <- subset(arbreC2, Type%in%c(1,2,3,5))
+  SoucheC2 <- subset(arbreC2, Type == 4 & Gestion == "G\u00E9r\u00E9")
+
+return(list(arbreC1=arbreC1,
+            BMPC1=BMPC1,
+            VivantC1=VivantC1,
+            ExploiteC1=ExploiteC1,
+            BMSC1=BMSC1,
+            arbreC2=arbreC2,
+            VivantC2=VivantC2,
+            BMPC2=BMPC2,
+            SoucheC2=SoucheC2))  
+}
+
+#fonction pour cr\u00E9er un dataframe avec une colonne synth\u00E9tisant les flux pour chacun des individus debout du cycle pr\u00E9c\u00E9dent cycle_num
+ flux_debout<- function(arbreC1,BMPC1,VivantC1,ExploiteC1,BMSC1,arbreC2,VivantC2,BMPC2,SoucheC2,Vivant){
+ if(Vivant==T){
+   tab <- VivantC1
+ }else{
+   tab <- BMPC1 
+   tab <- tab %>%
+    left_join(BMPC2 %>% select(IdArbre, StadeE, StadeD, Type, Vha), by = "IdArbre") 
+   
+   
+    tab <- tab %>%
+     rename(StadeE2 = StadeE.y, StadeD2 = StadeD.y, Type2=Type.y,Vha2=Vha.y) %>%
+    rename(StadeE = StadeE.x, StadeD = StadeD.x, Type=Type.x,Vha=Vha.x)
+  
+
+    
+  tab <- tab %>%
+  mutate(Stade1 = paste(StadeE, StadeD, sep = "-"),
+         Stade2 = paste(StadeE2, StadeD2, sep = "-"),
+         DiffVha = ifelse(!is.na(Vha) & !is.na(Vha2), Vha - Vha2, NA))
+
+    }
+   
+   
+  tab$Evolution <- NA
+  
+  tab$Evolution <- case_when(
+  tab$IdArbre %in% VivantC2$IdArbre ~ "Vivant",
+  tab$IdArbre %in% BMPC2$IdArbre ~ "Bois mort debout",
+  tab$IdArbre %in% SoucheC2$IdArbre ~ "Exploité",
+  tab$IdArbre %in% ExploiteC1$IdArbre ~ "Exploité",
+  tab$IdArbre %in% BMSC1$IdArbre ~ "Bois mort au sol",
+  TRUE ~ "Non retrouvé"
+)
+  
+  tab$Evolution <- factor(tab$Evolution, levels = c("Non retrouv\u00E9", "Exploit\u00E9", "Bois mort au sol", "Bois mort debout", "Vivant"))
+ 
+  return (tab)
+ } 
+ 
+ 
+#fonction pour cr\u00E9er un dataframe avec les proportions des flux 
+  flux_prop <- function(tab, variable) {
+   
+   # Calculer la somme des Nha (ou autre variable) pour chaque combinaison de IdPlac et Evolution
+   somme_Nha_par_placette <- tab %>%
+    group_by(IdPlac, Evolution) %>%
+    summarise(somme_Nha = sum(!!sym(variable), na.rm = TRUE), .groups = "drop") %>%
+    complete(IdPlac, Evolution, fill = list(somme_Nha = 0))  # Remplir les combinaisons manquantes par 0
+    
+    # Calculer la moyenne des sommes pour chaque Evolution en prenant en compte les placettes vides
+    moyenne_par_evolution <- somme_Nha_par_placette %>%
+        group_by(Evolution) %>%
+        summarise(moyenne_Nha = mean(somme_Nha, na.rm = TRUE))
+    
+    # Valeurs possibles pour "Evolution"
+    all_evolutions <- c("Non retrouvé", "Exploité", "Bois mort au sol", "Bois mort debout", "Vivant")
+    
+    # S'assurer que toutes les valeurs possibles de "Evolution" sont présentes
+    missing_evolutions <- setdiff(all_evolutions, moyenne_par_evolution$Evolution)
+    
+    # Ajouter les lignes manquantes avec des Nha (ou autre variable) à 0
+    if (length(missing_evolutions) > 0) {
+        missing_rows <- data.frame(
+            Evolution = missing_evolutions,
+            moyenne_Nha = 0
+        )
+        moyenne_par_evolution <- rbind(moyenne_par_evolution, missing_rows)
+    }
+    
+    # Calcul des fréquences
+    moyenne_par_evolution$Freq <- (moyenne_par_evolution$moyenne_Nha / sum(moyenne_par_evolution$moyenne_Nha)) * 100
+    moyenne_par_evolution$Freq <- round(moyenne_par_evolution$Freq, digits = 1)
+    
+    # Optionnel : Réorganiser les lignes pour correspondre à l'ordre dans 'all_evolutions'
+    moyenne_par_evolution <- moyenne_par_evolution[match(all_evolutions, moyenne_par_evolution$Evolution), ]
+    
+    # Convertir en data frame classique pour permettre l'utilisation de rownames
+    moyenne_par_evolution <- as.data.frame(moyenne_par_evolution)
+    
+    # Utiliser la colonne Evolution comme nom de ligne
+    rownames(moyenne_par_evolution) <- moyenne_par_evolution$Evolution
+    
+    return(moyenne_par_evolution)
+}
+
+#fonction pour cr\u00E9er un dataframe avec une colonne synth\u00E9tisant les flux pour chacun des individus mort au SOL, du cycle pr\u00E9c\u00E9dent cycle_num
+ flux_sol<-function(BMSsup30,PlacCN,cycle_num){
+   BMS <- BMSsup30
+   BMS$Nha<-10000 / (pi * 20 ^ 2)
+   #BMS <- BMS %>%
+  #mutate(Vol = ifelse(!is.na(Vha), Vha / (10000 / (pi * 20 ^ 2)), 0))
+#    vol_values <- BMS$Vha / (10000 / (pi * 20 ^ 2))
+# print(length(vol_values))
+   BMS$IdArbre <- paste(BMS$NumDisp, BMS$NumPlac, BMS$Id, sep = "_")
+   
+   BMS$IdPlac <- paste(BMS$NumDisp, BMS$NumPlac, sep = "_")
+   
+   IdArbresC12 <- subset(BMS, IdPlac %in% unique(PlacCN$IdPlac))
+   TabC12 <- subset(BMS, IdArbre %in% unique(IdArbresC12$IdArbre))
+   
+   #identifier les BMS aux diff\u00E9rents cycles
+   BMSC1 <- subset(TabC12, Cycle == cycle_num-1)
+   tab<-BMSC1
+   tab$Evolution<-NA
+   if(all(is.na(BMSC1$Azimut))) #si aucun azimut, on ne cherche pas au cycle 2, ils sont de toute façon non retrouv\u00E9s
+   { #tab=BMSC1
+     #tab$Evolution<-NA
+     tab$Evolution<-c("Non retrouv\u00E9")
+     tab$Evolution <- factor(tab$Evolution, levels = c("Non retrouv\u00E9", "Retrouv\u00E9"))
+   }else{
+  tab <- subset(tab, !is.na(Azimut)) #on ne cherche que pour ceux qui ont un azimut
+  
+   BMSC2 <- subset(TabC12, Cycle == cycle_num)
+   BMSC2_diam <- data.frame(cbind(BMSC2$IdArbre, as.numeric(BMSC2$DiamMed)))
+   colnames(BMSC2_diam) <- c("IdArbre", "DiamMed2")
+   
+   #____Calculs
+   #tab <- BMSC1
+   
+   # tab$Cat <- cut(
+   #   tab$DiamMed, 
+   #   breaks = c(0, 17.5, 27.5, 47.5, 67.5, 200),
+   #   labels = c("PER", "PB", "BM", "GB", "TGB"),
+   #   include.lowest = TRUE,
+   #   right = FALSE
+   # )
+   
+   #tab$Evolution <- NA
+   
+   tab$Evolution <- ifelse(tab$IdArbre %in% BMSC2$IdArbre, "Retrouv\u00E9", tab$Evolution)
+   tab$Evolution <- ifelse(is.na(tab$Evolution), "Non retrouv\u00E9", tab$Evolution)
+   
+   tab_retrouv <- subset(tab, Evolution == "Retrouv\u00E9")
+   t <- merge(tab_retrouv, BMSC2, by = "IdArbre")
+    }
+   return(tab)
+ }
+
+ 
+#MORTALITE 
+ # fonction pour calculer la mortalit\u00E9 entre deux cycles, individu par individu. Ne prend en compte les exploit\u00E9s et les non retrouv\u00E9s.
+ calcul_mortalite<-function(tab_flux_BV){
+   tab<- tab_flux_BV[tab_flux_BV$Evolution %in% c("Vivant","Bois mort debout","Bois mort au sol"), ]
+   tab$Evolution <- factor(tab$Evolution, levels = c("Vivant", "Bois mort debout","Bois mort au sol"))
+   tab$vitalite=ifelse(tab$Evolution=="Vivant","Vivant","Mort")
+   return(tab)
+ }
+ 
+ # fonction pour calculer proportion de la mortalit\u00E9 entre deux cycles en fonction d'un parametre, qui doit \u00EAtre une colonne de tab
+ # Ne prend en compte les exploit\u00E9s et les non retrouv\u00E9s.
+ mortalite_prop<-function(tab,parametre)#parametre = tab$parametre
+ { Mortalite<- data.frame(xtabs(~ vitalite + parametre, data = tab)) # %>% proportions("parametre"))
+ Mortalite$Proportion <- Mortalite$Freq / sum(Mortalite$Freq)
+   Mortalite_nb<- data.frame(xtabs(~ vitalite + parametre, data = tab))
+   Mortalite$Nombre<-Mortalite_nb$Freq
+   Mortalite<-subset(Mortalite,vitalite=="Mort")
+   Mortalite<-Mortalite[,c(2,3,4)]
+   Mortalite$Freq<-round(Mortalite$Freq,digits=2)
+   colnames(Mortalite)<-c("Cat\u00E9gorie","Nombre de morts","Proportion de morts" )
+   return(Mortalite)
+ }
+ 
+
+ #Fonction pour sortir le graph des flux 
+ graph_flux <- function(BV, BMD, BMS) {
+   
+   # Exemple de donn\u00E9es
+   donnees <- data.frame(
+     y = c(1),
+     x = c(0)
+   )
+   # Cr\u00E9ation du graphique 
+   p <- ggplot(donnees, aes(x = x, y = y)) +
+     geom_point() +
+     #FLECHES
+     ##verticles / flux d un compariment \u00E0 l'autre
+     geom_segment(aes(x = 0, y = 15, xend = 0, yend = 10.5),color = "#8AAC3E", arrow = arrow(type = "closed")) + # fl\u00E8che Rege-> BV
+     geom_segment(aes(x = 0, y = 10, xend = 0, yend = 5.8), color = "#598979",arrow = arrow(type = "closed"),size=log(BV["Bois mort debout","Freq"]+1)*0.7) + # fl\u00E8che BV-> BMD
+     geom_segment(aes(x = 0, y = 5, xend = 0, yend = 0.8), color = "#8B5500",arrow = arrow(type = "closed"),size=log(BMD["Bois mort au sol","Freq"]+1)*0.7) + # fl\u00E8che BMD-> BMS
+     
+     
+     #maintient m\u00EAme compartiment
+     geom_curve(aes(x = 0.12, y = 10, xend = 0.6, yend = 10),color = "#598979", curvature = 2.8, arrow = arrow(type = "closed"), size=log(BV["Vivant","Freq"]+1)*0.7) + #BV-> BV
+     geom_curve(aes(x = 0.12, y = 5, xend = 0.5, yend = 5), color = "#8B5500",curvature = 3.7, arrow = arrow(type = "closed"),size=log(BMD["Bois mort debout","Freq"]+1)*0.7) + #BMD-> BMD
+     geom_curve(aes(x = 0.12, y = 0, xend = 0.5, yend = 0), color = "#5f3b00",curvature = 3.7, arrow = arrow(type = "closed"),size=log(BMS["Retrouv\u00E9","Freq"]+1)*0.7) + #BMs-> BMS
+     #vers Exploit\u00E9
+     geom_curve(aes(x = -0.05, y = 10, xend = -1, yend = 7),color = "#598979", curvature = -0.5, arrow = arrow(type = "closed"),size=log(BV["Exploit\u00E9","Freq"]+1)*0.7) + #BV-> Exploit\u00E9
+     geom_curve(aes(x = -0.05, y = 5, xend = -1, yend = 2), color = "#8B5500",curvature = -0.5, arrow = arrow(type = "closed"),size=log(BMD["Exploit\u00E9","Freq"]+1)*0.7) + #BMD-> Exploit\u00E9
+     #vers non retrouv\u00E9
+     geom_segment(aes(x = -0.05, y = 10, xend = -1.5, yend = 10),color = "#598979", arrow = arrow(type = "closed"),size=log(BV["Non retrouv\u00E9","Freq"]+1)*0.7) + #BV-> Non retrouv\u00E9
+     geom_segment(aes(x = -0.05, y = 5, xend = -1.5, yend = 5), color = "#8B5500",arrow = arrow(type = "closed"),size=log(BMD["Non retrouv\u00E9","Freq"]+1)*0.7) + #BMD-> Non retrouv\u00E9
+     geom_segment(aes(x = -0.05, y = 0, xend = -1.5, yend = 0),color = "#5f3b00", arrow = arrow(type = "closed"),size=log(BMS["Non retrouv\u00E9","Freq"]+1)*0.7) + #BMS-> Non retrouv\u00E9
+     
+     
+     #BMD->BV
+     geom_curve(aes(x = 0.12, y = 5, xend = 0.6, yend = 10), color = "#8B5500",curvature = 1.5, arrow = arrow(type = "closed"),size=log(BMD["Vivant","Freq"]+1)*0.7) + #BMD-> BMD
+     #BV->BMS
+     geom_curve(aes(x = 0.12, y = 10, xend = 0.5, yend = 0), color = "#598979",curvature = -1.5, arrow = arrow(type = "closed"),size=log(BMD["Vivant","Freq"]+1)*0.7) + #BMD-> BMD
+     
+     
+     #CHIFFRE
+     ##Changement de compartiment, BV->BMP-> BMS
+     #geom_text(x = 0.1, y = 12, label = "X tiges", vjust = -0.5, hjust = 0)+ #Rege-> BV
+     geom_text(x = 0.1, y = 6.5, label = BV["Bois mort debout","Freq"], vjust = -0.5, hjust = 0,color = "#598979")+ #BV-> BMD
+     geom_text(x = 0.1, y = 1.5, label = BMD["Bois mort au sol","Freq"], vjust = -0.5, hjust = 0, color = "#8B5500")+ #BMD-> BMS
+     ##maintien dans le m\u00EAme compartiment
+     geom_text(x = 0.63, y = 7.9, label = BV["Vivant","Freq"], vjust = -0.5, hjust = 0,color = "#598979")+ #BV-> BV
+     geom_text(x = 0.63, y = 2.9, label = BMD["Bois mort debout","Freq"], vjust = -0.5, hjust = 0, color = "#8B5500")+ # BMD-> BMD
+     geom_text(x = 0.63, y = -2.1, label = BMS["Retrouvé", "Freq"], vjust = -0.5, hjust = 0, color = "#8B5500")+ # BMS-> BMS
+     ## exploit\u00E9
+     geom_text(x = -0.75, y = 6.3, label = BV["Exploité","Freq"], vjust = -0.5, hjust = 0,color = "#598979")+ #BV-> Exploit\u00E9
+     geom_text(x = -0.75, y = 1.3, label = BMD["Exploité","Freq"], vjust = -0.5, hjust = 0, color = "#8B5500")+ #BMD-> Exploit\u00E9
+     ## non retrouv\u00E9
+     geom_text(x = -1.2, y = 9.5, label = BV["Non retrouvé","Freq"], vjust = -0.5, hjust = 0, color = "#598979")+ #BV-> non retrouv\u00E9
+     geom_text(x = -1.2, y = 4.5, label = BMD["Non retrouvé","Freq"], vjust = -0.5, hjust = 0, color = "#8B5500")+ #BMD-> non retrouv\u00E9
+     geom_text(x = -1.2, y = -0.6, label = BMS["Non retrouvé","Freq"], vjust = -0.5, hjust = 0, color = "#5f3b00")+ #BMS-> non retrouv\u00E9
+     ## BMD->BV
+     geom_text(x = 1.8, y = 6.5, label = paste(BMD["Vivant","Freq"], "*"), vjust = -0.5, hjust = 0, color = "#8B5500")+ #BMD-> BMS
+     ## BV->BMS
+     geom_text(x = 2, y = 10, label = BV["Bois mort au sol","Freq"], vjust = -0.5, hjust = 0, color = "#598979")+ #BMD-> BMS
+     
+     #COMPARTIMENT
+     geom_label(aes(x = 0, y = 15, label = "R\u00E9g\u00E9n\u00E9ration"), color = "#8AAC3E", label.padding = unit(0.5, "lines"), fill = "white",  size = 5, fontface = "bold") + # Label "Bois mort"
+     geom_label(aes(x = 0, y = 10, label = "Arbre vivant"),color = "#598979", label.padding = unit(0.5, "lines"), fill = "white",  size = 5,fontface = "bold") + # Label "Bois vivant"
+     geom_label(aes(x = 0, y = 5, label = "Bois mort\ndebout"), color = "#8B5500", label.padding = unit(0.5, "lines"), fill = "white",  size = 5,fontface = "bold") + # Label "R\u00E9g\u00E9n\u00E9ration"
+     geom_label(aes(x = 0, y = 0, label = "Bois mort\nau sol"), color = "#5f3b00",label.padding = unit(0.5, "lines"), fill = "white",  size = 5,fontface = "bold")+
+     geom_label(aes(x = -1.42, y = 7, label = "Exploit\u00E9"),color="#606662", label.padding = unit(0.5, "lines"), fill = "white",  size = 5)+
+     geom_label(aes(x = -1.42, y = 2, label = "Exploit\u00E9"),color="#606662", label.padding = unit(0.5, "lines"), fill = "white", size = 5)+
+     geom_label(aes(x = -2.155, y = 10, label = "Non retrouv\u00E9"), color="#849187", label.padding = unit(0.5, "lines"), fill = "white",  size = 5)+
+     geom_label(aes(x = -2.155, y = 5, label = "Non retrouv\u00E9"), color="#849187", label.padding = unit(0.5, "lines"), fill = "white", size = 5)+
+     geom_label(aes(x = -2.28, y = 0, label = "Non retrouv\u00E9\nou d\u00E9compos\u00E9 "), color="#849187", label.padding = unit(0.5, "lines"), fill = "white", size = 5)+
+     
+     #asterix
+     geom_label(aes(x = 2, y = -2, label = "* : en fonction de la p\u00E9riode de v\u00E9g\u00E9tation du cycle pr\u00E9c\u00E9dent,\nil est possible qu'un arbre ait \u00E9t\u00E9 not\u00E9 comme mort \nalors qu'il \u00E9tait encore vivant"), color="black", fill = "white", size = 2)+
+     
+     #
+     
+     #zone de graphique
+     ylim(-2, 16) +
+     xlim(-3, 3) +
+     theme_void()+ #Supprimer le fond
+     theme(
+       plot.background = element_rect(fill = "white"),
+       panel.background = element_rect(fill = "white")
+     )
+   
+   return(p)
+ }
+
+ 
+
+#CALCUL
+ 
+ cycle_num=2
+ 
+ 
+ plac_rem<-calcul_plac_remesure(Arbres,BMP,Perches,Taillis,Placettes_SUB,cycle_num=2) # plac_rem<-calcul_plac_remesure(Arbres,BMP,Perches,Taillis,Placettes,cycle_num=2) 
+
+
+ tab_debout<-flux_tab_debout(plac_rem$TabIni,plac_rem$PlacCN,cycle_num)
+ 
+ tab_flux_BV<-flux_debout(tab_debout$arbreC1,tab_debout$BMPC1,tab_debout$VivantC1,tab_debout$ExploiteC1,tab_debout$BMSC1,tab_debout$arbreC2,tab_debout$VivantC2,tab_debout$BMPC2,tab_debout$SoucheC2,Vivant=T)
+ BV_ind<-flux_prop(tab_flux_BV,variable="Nha")  
+ BV_vol<-flux_prop(tab_flux_BV,variable="Vha")
+ 
+ tab_flux_BMD<-flux_debout(tab_debout$arbreC1,tab_debout$BMPC1,tab_debout$VivantC1,tab_debout$ExploiteC1,tab_debout$BMSC1,tab_debout$arbreC2,tab_debout$VivantC2,tab_debout$BMPC2,tab_debout$SoucheC2,Vivant=F)
+ BMD_ind<-flux_prop(tab_flux_BMD,variable="Nha")  
+ BMD_vol<-flux_prop(tab_flux_BMD,variable="Vha")
+ 
+ tab_flux_BMS<- flux_sol( BMSsup30, plac_rem$PlacCN, cycle_num)
+ BMS_ind<-flux_prop(tab_flux_BMS,variable="Nha")   
+ BMS_vol<-flux_prop(tab_flux_BMS,variable="Vha")
+
+ 
+ 
+ tab_mort<-calcul_mortalite(tab_flux_BV)
+mortalite_essence<-mortalite_prop(tab_mort,tab_mort$Essence)
+#mortalite_diam<-mortalite_prop(tab_mort,tab_mort$Diam1)
+mortalite_cat<-mortalite_prop(tab_mort,tab_mort$Cat)
+
+
+
+
+ @
+\section{\Sexpr{section_str}}
+\subsection{Individus}
+\subsubsection{Flux d'individus entre les compartiments : arbres vivants, bois morts debout et bois morts au sol}
+ Le suivi individuel des arbres et bois mort permet de connaitre l'\u00E9volution de chaque individu depuis le dernier cycle. 
+En les regroupant par compartiment (vivant, morts debout et morts au sol), 
+il est ainsi possible de calculer les proportions d'individus  \u00E9tant toujours dans le m\u00EAme compartiment, ou bien ayant \u00E9volu\u00E9 (mortalit\u00E9, chablis, exploitation, d\u00E9composition ..) \\
+La figure \ref{fig:Flux_indiv{{x}}}  repr\u00E9sente les flux d'individus entre les diff\u00E9rents compartiments entre les deux derniers cycles de mesures. 
+
+<<Flux_indiv{{x}}, fig.pos = "H", fig.cap =  'Flux des individus depuis le cycle pr\u00E9c\u00E9dent, en proportion. ', out.width = '.65\\linewidth'>>= 
+p_ind<-graph_flux(BV_ind, BMD_ind, BMS_ind)
+
+
+print(p_ind)
+
+@
+
+Les compartiments contiennent les éléments suivant: 
+\begin{itemize}
+\item \textbf{Arbre vivant} contient les données de tous les arbres vivants de plus de 7,5cm de diamètre;
+\item \textbf{Bois mort debout} contient les données de tous les bois mort debout de plus de 7,5cm de diamètre, y compris les souches (hauteur inférieure à 1,3m) ;
+\item \textbf{Bois mort au sol} contient les données de tous les bois mort au sol de plus de 30cm de diamètre car ils sont localisés (azimut-distance), contrairement au petit bois mort au sol.
+\end{itemize}
+
+Les flèches symbolisent ce que sont devenus les éléments des compartiments entre les deux cycles: 
+\begin{itemize}
+\item \textbf{Arbre vivant} vers \textbf{Arbre vivant} : les arbres vivants du cycle précédent ont été retrouvés et sont vivants;
+\item \textbf{Arbre vivant} vers \textbf{Bois mort debout} : les arbres vivants au cycle précédent ont été retrouvés et enregistrés comme \textit{bois mort debout}, \textit{chandelle}, \textit{souche} ou \textit{souche naturelle} au cycle actuel;
+\item \textbf{Arbre vivant} vers \textbf{Bois mort au sol} : les arbres vivants au cycle précédent ont été retrouvés et le champ \textit{coupe} a été complété par \textit{chablis} ;
+\item \textbf{Arbre vivant} vers \textbf{Exploité} : les arbres vivants au cycle précédent ont été retrouvés et enregistrés comme \textit{souche anthropique} ou le champ \textit{coupe} a été complété par \textit{exploité};
+\item \textbf{Arbre vivant} vers \textbf{Non retrouvé} : les arbres vivants au cycle précédent n'ont pas été retrouvés, il n'y a pas d'information complété dans le champ \textit{coupe}.
+\item \textbf{Bois mort debout} vers \textbf{Arbre vivant} : les bois morts debouts (sans bourgeons ni feuilles de l'année visibles) du cycle précédent ont été retrouvés et sont vivants;
+\item \textbf{Bois mort debout} vers \textbf{Bois mort debout} : les bois morts debouts au cycle précédent ont été retrouvés et enregistrés comme \textit{bois mort debout}, \textit{chandelle}, \textit{souche} ou \textit{souche naturelle} au cycle actuel. Il est possible qu'il soit passé de \textit{bois mort debout} ou \textit{chandelle} à \textit{souche};
+\item \textbf{Arbre vivant} vers \textbf{Bois mort au sol} : les bois morts debouts au cycle précédent ont été retrouvés et le champ \textit{coupe} a été complété par \textit{chablis} ;
+\item \textbf{Bois mort debout} vers \textbf{Exploité} : les bois morts debouts au cycle précédent ont été retrouvés et enregistrés comme \textit{souche anthropique} ou le champ \textit{coupe} a été complété par \textit{exploité};
+\item \textbf{Bois mort debout} vers \textbf{Non retrouvé} : les bois morts debouts au cycle précédent n'ont pas été retrouvés, il n'y a pas d'information complétées dans le champ \textit{coupe} ou ils sont passés sous le diamètre de précontage de leur catégorie (7,5 cm ou 30 cm en fonction de la distance au centre de la placette);
+\item \textbf{Bois mort au sol} vers \textbf{Bois mort au sol} : les bois morts au sol au cycle précédent ont été retrouvés; 
+\item \textbf{Bois mort au sol} vers \textbf{Non retrouvé} : les bois morts au sol au cycle précédent n'ont pas été retrouvés, ou sont passés sous le diamètre 30 cm et ne sont plus comptabilisés;
+\end{itemize} 
+
+
+
+\subsubsection {Mortalit\u00E9 des individus}
+ La figure \ref{fig:MortaliteIndividus{{x}}} rassemble, par essence et par catégorie de diamètre, les nombres d'individus vivants au cycle pr\u00E9c\u00E9dent et qui sont morts (debout ou au sol) \u00E0 ce cycle. \\
+ Pour calculer les proportions, seuls les individus vivants, morts debout et morts au sol sont pris en compte dans les calculs. 
+ Autrement dit, les arbres non retrouv\u00E9s ou exploit\u00E9s ne sont pas pris en compte dans les calculs.
+
+<<MortaliteIndividus{{x}},fig.pos = "H",fig.height = 4,fig.cap = "R\u00E9partition des individus morts entre deux cycles, en fonction de l'essence et de la catégorie de diamètre .Les valeurs dans les cases représentent la moyenne du nombre d'individus par hectare  qui est passé de vivant à mort entre les deux cycles. La valeur entre parenthèse et la couleur de la case représentent la proportion d'individus  par hectare mort à ce cycle par rapport au nombre d'individus vivant au cycle précédent, dans la case concernée. Cette proportion a été obtenue en faisant la moyenne des proportions par placettes.\\\\\\footnotesize{PER (Perches) = diam\u00E8tre compris entre 7, 5 cm et 17, 5 cm\\\\PB (Petits Bois) = diam\u00E8tre compris entre 17, 5 cm et 27, 5 cm\\\\BM (Bois Moyens) = diam\u00E8tre compris entre 27, 5 cm et 47, 5 cm\\\\GB (Gros Bois) = diam\u00E8tre compris entre 47, 5 cm et 67, 5 cm\\\\TGB (Tr\u00E8s Gros Bois) = diam\u00E8tre sup\u00E9rieur \u00E0 67, 5 cm.}">>=
+
+# Calcul de la somme des Nha par placette
+mortalite <- tab_mort %>%
+  group_by(EssRegPar, Cat, vitalite, IdPlac) %>%
+  summarise(SumNha = sum(Nha, na.rm = TRUE), .groups = 'drop') %>%
+  spread(key = vitalite, value = SumNha, fill = 0)
+
+mortalite$freq_mort<-mortalite$Mort/(mortalite$Mort+mortalite$Vivant)*100
+
+# Calcul de la moyenne des moyennes pour chaque combinaison d'essence (EssRegPar) et de catégorie (Cat)
+mortalite_ess_cat <- mortalite %>%
+  group_by(EssRegPar, Cat) %>%
+  summarise_all(mean, na.rm = TRUE)
+
+mortalite_ess_cat$Cat <- factor(mortalite_ess_cat$Cat, levels = c("PER","PB","BM", "GB", "TGB"))
+
+
+# Créer un tableau complet avec toutes les combinaisons de Cat et EssRegPar
+mortalite_ess_cat <- mortalite_ess_cat %>%
+  complete(EssRegPar, Cat, fill = list(Mort = 0, Vivant = 0))
+
+# Remplacer les NA ou NaN dans les colonnes Mort et Vivant par des chaînes vides pour les étiquettes
+mortalite_ess_cat <- mortalite_ess_cat %>%
+  mutate(Mort = ifelse(is.na(Mort) | is.nan(Mort), 0, Mort),
+         Vivant = ifelse(is.na(Vivant) | is.nan(Vivant), 0, Vivant))
+
+# Créer une nouvelle colonne 'label' qui combine Mort et Vivant pour l'affichage
+mortalite_ess_cat <- mortalite_ess_cat %>%
+  mutate(label = ifelse(Mort == 0 & Vivant == 0, "", paste0(round(Mort, 1), "\n(", round(freq_mort, 1), "%)")))
+
+#mortalite_ess_cat <- mortalite_ess_cat %>%  mutate(label = paste0(round(Mort, 1), "\n(", round(freq_mort, 1), "%)"))
+
+
+
+p<-ggplot(mortalite_ess_cat, aes(x = Cat, y = EssRegPar, fill = freq_mort)) +
+    geom_tile(color = "white") +
+    geom_text(aes(label = label, fontface =  "plain"), 
+            color = "black", size = 3) + 
+    scale_fill_gradient(
+      low = "white", 
+      high = "red",
+      na.value = "white",
+      name = "Proportion d'individus/ha \nmorts (%)",
+      limits = c(0, 100), 
+      breaks = c(0, 25, 50, 75, 100)) +
+    theme_minimal() +
+  xlab("Catégorie de diamètre") +  # Titre de l'axe des abscisses
+  ylab("Essences regroupées") +   
+    theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+
+print(p)
+
+@
+
+
+La figure \ref{fig:MortaliteIndividus_hist{{x}}} synthétise la mortalité par essence d'une part et par catégorie de diamètre d'autre part. La proportion est calculée pour une catégorie, ou une essence donnée. Par exemple, la proportion qui est affichée pour les perches représente le nombre de perche morte entre les deux cycles, par rapport au nombre de perche vivant au précédent.
+
+<<MortaliteIndividus_hist{{x}},fig.pos = "H", fig.height = 3, fig.cap = "Proportion d'individus morts depuis le cycle précédent, soit  selon leur essence, soit selon leur catégorie de diamètre.\\\\\\footnotesize{PER (Perches) = diam\u00E8tre compris entre 7, 5 cm et 17, 5 cm\\\\PB (Petits Bois) = diam\u00E8tre compris entre 17, 5 cm et 27, 5 cm\\\\BM (Bois Moyens) = diam\u00E8tre compris entre 27, 5 cm et 47, 5 cm\\\\GB (Gros Bois) = diam\u00E8tre compris entre 47, 5 cm et 67, 5 cm\\\\TGB (Tr\u00E8s Gros Bois) = diam\u00E8tre sup\u00E9rieur \u00E0 67, 5 cm.}">>=
+
+mortalite_ess <- mortalite %>%
+  group_by(EssRegPar) %>%
+  summarise(
+    Mort = sum(Mort, na.rm = TRUE),
+    Vivant = sum(Vivant, na.rm = TRUE),
+    N = n()  # Taille de l'échantillon pour chaque groupe
+  ) %>%
+  mutate(
+    Freq = Mort / (Mort + Vivant) * 100,
+    SE = sqrt((Freq / 100) * (1 - Freq / 100) / N) * 100,  # Erreur standard en pourcentage
+    IC_inf = Freq - 1.96 * SE,  # Limite inférieure de l'IC
+    IC_sup = Freq + 1.96 * SE   # Limite supérieure de l'IC
+  )
+
+# Calcul de la mortalité par catégorie de diamètre avec IC
+mortalite_cat <- mortalite %>%
+  group_by(Cat) %>%
+  summarise(
+    Mort = sum(Mort, na.rm = TRUE),
+    Vivant = sum(Vivant, na.rm = TRUE),
+    N = n()
+  ) %>%
+  mutate(
+    Freq = Mort / (Mort + Vivant) * 100,
+    SE = sqrt((Freq / 100) * (1 - Freq / 100) / N) * 100,
+    IC_inf = Freq - 1.96 * SE,
+    IC_sup = Freq + 1.96 * SE
+  )
+
+# Graphique par essence avec IC
+p_ess <- ggplot(mortalite_ess, aes(x = EssRegPar, y = Freq)) +
+  geom_bar(stat = "identity", fill = "gray", color = "black") +
+  geom_errorbar(aes(ymin = IC_inf, ymax = IC_sup), width = 0.2, color = "black") +  # Ajouter les IC
+  theme_minimal() +
+  geom_text(aes(label = round(Freq, 2)), vjust = -0.5, color = "black", size = 3.5) +
+  xlab("Essence regroupée") +
+  ylab("Proportion d'individus morts (%)") +
+  scale_y_continuous(limits = c(0, 100))
+
+# Graphique par catégorie de diamètre avec IC
+p_cat <- ggplot(mortalite_cat, aes(x = Cat, y = Freq)) +
+  geom_bar(stat = "identity", fill = "gray", color = "black") +
+  geom_errorbar(aes(ymin = IC_inf, ymax = IC_sup), width = 0.2, color = "black") +  # Ajouter les IC
+  theme_minimal() +
+  geom_text(aes(label = round(Freq, 2)), vjust = -0.5, color = "black", size = 3.5) +
+  xlab("Catégorie de diamètre") +
+  ylab("Proportion d'individus morts (%)") +
+  scale_y_continuous(limits = c(0, 100))
+
+# Afficher l'histogramme
+grid.arrange(
+  arrangeGrob(
+    p_ess + theme(legend.position = "none"), 
+    p_cat + theme(legend.position = "none"), 
+    nrow = 1, widths = c(0.5, 0.5)
+  ))
+
+
+@
+
+% \subsubsection {Décomposition des bois morts debout} 
+%  La figure \ref{fig:DecompositionBMP_ind{{x}}} montre l'évolution des Bois mort debout  
+% 
+% <<DecompositionBMP_ind{{x}},fig.pos = "H",fig.height = 4,fig.cap = "Evolutions de chaque type de bois mort debout. \\\\\\footnotesize{Type 1 : ARBRE. Il correspond aux arbres morts ayant encore des branches.Type 2 : CHANDELLE. Il comprend les bois morts debout de hauteur supérieure à 1,30 m, ainsi que les arbres ayant perdu la totalité ou la quasi-totalité de leurs branches. Type 3, 4 et 5 : SOUCHE. Il comprend les bois morts debout (souches) de hauteur inférieure à 1,30 m non déracinées. On distingue : le type 3 : souche d'origine inconnue,  le type4 : souches d’origine anthropique issues de la gestion forestière et le type 5 : les souches d’origine naturelle. NR : Bois mort debout non retrouvé au dernier cycle }">>=
+% 
+% 
+% # Remplacer les NA dans la colonne Type2 par "NR"
+% tab_flux_BMD <- tab_flux_BMD %>%
+%   mutate(Type2 = ifelse(is.na(Type2), "NR", Type2))
+% 
+% # Calculs des combinaisons et des fréquences
+% DecompoBMP <- tab_flux_BMD %>%
+%   group_by(Type, Type2) %>%
+%   summarise(freq = n(), .groups = 'drop') %>%
+%   group_by(Type) %>%
+%   mutate(total = sum(freq, na.rm = TRUE), 
+%          percentage = ifelse(total > 0, (freq / total) * 100, 0)) %>%
+%   ungroup() %>%
+%   complete(Type = 1:5, Type2 = c(1:5, "NR"), fill = list(percentage = 0, freq = 0, total = 0))
+% 
+% # Fonction pour générer les graphiques avec titres en bas et traits de séparation
+% generate_plot <- function(data, type_filter, fill_color) {
+%   ggplot(subset(data, Type == type_filter), aes(x = Type, y = Type2)) +
+%     geom_tile(aes(fill = percentage), color = "white", na.rm = TRUE) +
+%     scale_fill_gradientn(
+%       colors = c("white", fill_color, "darkred"),
+%       values = scales::rescale(c(0, 50, 100)),
+%       limits = c(0, 100),
+%       guide = "none"
+%     ) +
+%     geom_text(aes(label = ifelse(percentage > 0, sprintf("%.1f%%", percentage), "")), 
+%               color = "black", size = 3, na.rm = TRUE) +
+%     geom_hline(yintercept = 5.5, color = "black", linetype = "dashed") +
+%     theme_minimal() +
+%     labs(x = NULL, y = NULL, caption = paste("Type", type_filter)) +
+%     scale_x_continuous(breaks = NULL) +
+%     theme(
+%       axis.text.x = element_blank(),
+%       axis.text.y = element_blank(),  # Supprimer l'axe des ordonnées
+%       axis.title = element_blank(),
+%       plot.caption = element_text(hjust = 0.5, size = 10),
+%       plot.margin = unit(c(1, 0.5, 1, 0.5), "lines")
+%     )
+% }
+% 
+% # Générer les graphiques pour chaque Type avec des couleurs différentes
+% plot1 <- generate_plot(DecompoBMP, type_filter = 1, fill_color = "red")
+% plot2 <- generate_plot(DecompoBMP, type_filter = 2, fill_color = "orange")
+% plot3 <- generate_plot(DecompoBMP, type_filter = 3, fill_color = "yellow")
+% plot4 <- generate_plot(DecompoBMP, type_filter = 4, fill_color = "green")
+% plot5 <- generate_plot(DecompoBMP, type_filter = 5, fill_color = "blue")
+% 
+% # Ajouter une légende commune en noir et blanc (placée à droite)
+% legend_plot <- ggplot(DecompoBMP, aes(x = Type, y = Type2)) +
+%   geom_tile(aes(fill = percentage), color = "white") +
+%   scale_fill_gradient(
+%     low = "white",
+%     high = "black",
+%     limits = c(0, 100),
+%     name = "Proportion (%)"
+%   ) +
+%   theme_void() +
+%   theme(
+%     legend.position = "right",  # Position de la légende sur la droite
+%     legend.title = element_text(size = 10),
+%     legend.text = element_text(size = 8)
+%   )
+% 
+% # Ajouter un graphique vide pour le titre global de l'axe des ordonnées
+% y_axis_label <- ggplot() +
+%   theme_void() +
+%   annotate("text", x = 1, y = 0.5, label = "Type à la remesure", angle = 90, size = 5, hjust = 0.5)
+% 
+% # Ajouter un graphique vide pour le titre global de l'axe des abscisses
+% x_axis_label <- ggplot() +
+%   theme_void() +
+%   annotate("text", x = 0.5, y = 1, label = "Type de bois mort debout à la première mesure", size = 5, hjust = 0.5)
+% 
+% # Ajouter un graphique vide pour afficher les valeurs de l'axe des ordonnées
+% y_axis_ticks <- ggplot(data.frame(Type2 = c("1", "2", "3", "4", "5", "NR")), aes(y = Type2)) +
+%   geom_text(aes(x = 1, label = Type2), size = 3, hjust = 1) +  # Alignement à droite
+%   theme_void() +
+%   theme(plot.margin = unit(c(1, 0.5, 1, 0.5), "lines"))
+% 
+% # Combiner les graphiques avec le titre global de l'axe des abscisses
+% grid.arrange(
+%   grobs = list(y_axis_label, y_axis_ticks, plot1, plot2, plot3, plot4, plot5, legend_plot, x_axis_label),
+%   layout_matrix = rbind(
+%     c(1, 2, 3, 4, 5, 6, 7, 8),  # Ajout de l'axe des ordonnées en deuxième colonne
+%     c(NA, NA, 9, 9, 9, 9, 9, NA)  # Le titre global des abscisses
+%   ),
+%   widths = c(0.4, 0.5, 1, 1, 1, 1, 1, 0.8),  # Ajustement des largeurs pour inclure l'axe des ordonnées
+%   heights = c(1, 0.1)  # Ajustement des hauteurs
+% )
+% 
+% @
+
+\subsection{Volumes}
+\subsubsection{Flux de volumes entre les compartiments : arbres vivants, bois morts debout et bois morts au sol}
+ Le suivi individuel des arbres et bois mort permet de connaitre l'\u00E9volution de chaque individu depuis le dernier cycle. 
+En les regroupant par compartiment (vivant, morts debout et morts au sol), 
+il est ainsi possible de calculer les proportions d'individus  et de volumes de bois \u00E9tant toujours dans le m\u00EAme compartiment, ou bien ayant \u00E9volu\u00E9 (mortalit\u00E9, chablis, exploitation, d\u00E9composition ..) \\
+La figure \ref{fig:Flux_vol{{x}}}  repr\u00E9sente les flux de volumes de bois entre les diff\u00E9rents compartiments entre les deux derniers cycles de mesures.\\
+
+<<Flux_vol{{x}},fig.pos = "H", fig.cap =  'Flux des volumes depuis le cycle pr\u00E9c\u00E9dent, en proportion', out.width = '.65\\linewidth'>>= 
+p_vol<-graph_flux(BV_vol, BMD_vol, BMS_vol)
+
+print(p_vol)
+
+@
+
+Les compartiments contiennent les éléments suivant: 
+\begin{itemize}
+\item \textbf{Arbre vivant} contient les données de tous les arbres vivants de plus de 7,5cm de diamètre;
+\item \textbf{Bois mort debout} contient les données de tous les bois mort debout de plus de 7,5cm de diamètre, y compris les souches (hauteur inférieure à 1,3m) ;
+\item \textbf{Bois mort au sol} contient les données de tous les bois mort au sol de plus de 30cm de diamètre car ils sont localisés (azimut-distance), contrairement au petit bois mort au sol.
+\end{itemize}
+
+Les flèches symbolisent ce que sont devenus les éléments des compartiments entre les deux cycles: 
+\begin{itemize}
+\item \textbf{Arbre vivant} vers \textbf{Arbre vivant} : les arbres vivants du cycle précédent ont été retrouvés et sont vivants;
+\item \textbf{Arbre vivant} vers \textbf{Bois mort debout} : les arbres vivants au cycle précédent ont été retrouvés et enregistrés comme \textit{bois mort debout}, \textit{chandelle}, \textit{souche} ou \textit{souche naturelle} au cycle actuel;
+\item \textbf{Arbre vivant} vers \textbf{Bois mort au sol} : les arbres vivants au cycle précédent ont été retrouvés et le champ \textit{coupe} a été complété par \textit{chablis} ;
+\item \textbf{Arbre vivant} vers \textbf{Exploité} : les arbres vivants au cycle précédent ont été retrouvés et enregistrés comme \textit{souche anthropique} ou le champ \textit{coupe} a été complété par \textit{exploité};
+\item \textbf{Arbre vivant} vers \textbf{Non retrouvé} : les arbres vivants au cycle précédent n'ont pas été retrouvés, il n'y a pas d'information complété dans le champ \textit{coupe}.
+\item \textbf{Bois mort debout} vers \textbf{Arbre vivant} : les bois morts debouts (sans bourgeons ni feuilles de l'année visibles) du cycle précédent ont été retrouvés et sont vivants;
+\item \textbf{Bois mort debout} vers \textbf{Bois mort debout} : les bois morts debouts au cycle précédent ont été retrouvés et enregistrés comme \textit{bois mort debout}, \textit{chandelle}, \textit{souche} ou \textit{souche naturelle} au cycle actuel. Il est possible qu'il soit passé de \textit{bois mort debout} ou \textit{chandelle} à \textit{souche};
+\item \textbf{Arbre vivant} vers \textbf{Bois mort au sol} : les bois morts debouts au cycle précédent ont été retrouvés et le champ \textit{coupe} a été complété par \textit{chablis} ;
+\item \textbf{Bois mort debout} vers \textbf{Exploité} : les bois morts debouts au cycle précédent ont été retrouvés et enregistrés comme \textit{souche anthropique} ou le champ \textit{coupe} a été complété par \textit{exploité};
+\item \textbf{Bois mort debout} vers \textbf{Non retrouvé} : les bois morts debouts au cycle précédent n'ont pas été retrouvés, il n'y a pas d'information complétées dans le champ \textit{coupe} ou ils sont passés sous le diamètre de précontage de leur catégorie (7,5 cm ou 30 cm en fonction de la distance au centre de la placette);
+\item \textbf{Bois mort au sol} vers \textbf{Bois mort au sol} : les bois morts au sol au cycle précédent ont été retrouvés; 
+\item \textbf{Bois mort au sol} vers \textbf{Non retrouvé} : les bois morts au sol au cycle précédent n'ont pas été retrouvés, ou sont passés sous le diamètre 30 cm et ne sont plus comptabilisés;
+\end{itemize} 
+
+
+\subsubsection {Mortalit\u00E9 }
+ La figure \ref{fig:MortaliteVolume{{x}}} rassemble, par essence et par catégorie de diamètre, les volumes d'arbres vivants au cycle pr\u00E9c\u00E9dent et qui sont morts (debout ou au sol) \u00E0 ce cycle. \\
+ Pour calculer les proportions, seuls les individus vivants, morts debout et morts au sol sont pris en compte dans les calculs. 
+ Autrement dit, les arbres non retrouv\u00E9s ou exploit\u00E9s ne sont pas pris en compte dans les calculs de volume.
+
+<<MortaliteVolume{{x}},fig.pos = "H", fig.height = 4,fig.cap = "R\u00E9partition de la biomasse (m3) morte entre deux cycles, en fonction de l'essence et de la catégorie de diamètre. Les valeurs dans les cases représentent la moyenne du volume par hectare qui est passé de vivant à mort entre les deux cycles, en m3. La valeur entre parenthèse et la couleur de la case représentent la proportion du volume par hectare mort à ce cycle par rapport au volume vivant au cycle précédent, dans la case concernée. Cette proportion a été obtenue en faisant la moyenne des proportions par placettes.\\\\\\footnotesize{PER (Perches) = diam\u00E8tre compris entre 7, 5 cm et 17, 5 cm\\\\PB (Petits Bois) = diam\u00E8tre compris entre 17, 5 cm et 27, 5 cm\\\\BM (Bois Moyens) = diam\u00E8tre compris entre 27, 5 cm et 47, 5 cm\\\\GB (Gros Bois) = diam\u00E8tre compris entre 47, 5 cm et 67, 5 cm\\\\TGB (Tr\u00E8s Gros Bois) = diam\u00E8tre sup\u00E9rieur \u00E0 67, 5 cm.}">>=
+
+
+# Calcul de la somme des Nha par placette
+mortalite_vol <- tab_mort %>%
+  group_by(EssRegPar, Cat, vitalite, IdPlac) %>%
+  summarise(SumVha = sum(Vha, na.rm = TRUE), .groups = 'drop') %>%
+  spread(key = vitalite, value = SumVha, fill = 0)
+
+mortalite_vol$freq_mort<-mortalite_vol$Mort/(mortalite_vol$Mort+mortalite_vol$Vivant)*100
+
+# Calcul de la moyenne des moyennes pour chaque combinaison d'essence (EssRegPar) et de catégorie (Cat)
+mortalite_ess_cat_vol <- mortalite_vol %>%
+  group_by(EssRegPar, Cat) %>%
+  summarise_all(mean, na.rm = TRUE)
+
+
+mortalite_ess_cat_vol$Cat <- factor(mortalite_ess_cat_vol$Cat, levels = c("PER","PB","BM", "GB", "TGB"))
+
+
+# Créer un tableau complet avec toutes les combinaisons de Cat et EssRegPar
+mortalite_ess_cat_vol <- mortalite_ess_cat_vol %>%
+  complete(EssRegPar, Cat, fill = list(Mort = 0, Vivant = 0))
+
+# Remplacer les NA ou NaN dans les colonnes Mort et Vivant par des chaînes vides pour les étiquettes
+mortalite_ess_cat_vol <- mortalite_ess_cat_vol %>%
+  mutate(Mort = ifelse(is.na(Mort) | is.nan(Mort), 0, Mort),
+         Vivant = ifelse(is.na(Vivant) | is.nan(Vivant), 0, Vivant))
+
+# Créer une nouvelle colonne 'label' qui combine Mort et Vivant pour l'affichage
+mortalite_ess_cat_vol <- mortalite_ess_cat_vol %>%
+  mutate(label = ifelse(Mort == 0 & Vivant == 0, "", paste0(round(Mort, 1), "\n(", round(freq_mort, 1), "%)")))
+
+
+
+p<-ggplot(mortalite_ess_cat_vol, aes(x = Cat, y = EssRegPar, fill = freq_mort)) +
+    geom_tile(color = "white") +
+  #geom_tile(data = subset(mortalite_with_totals, Cat == "Total" | EssRegPar == "Total"),
+           # color = "black", size = 0.5) +
+    geom_text(aes(label = ifelse(is.na(label)| is.nan(label), "", label), fontface =  "plain"), 
+            color = "black", size = 3) + 
+    scale_fill_gradient(
+      low = "white", 
+      high = "red",
+      na.value = "white",
+      name = "Proportion de volume/ha \nd'individus morts (%)",
+      limits = c(0, 100), 
+      breaks = c(0, 25, 50, 75, 100)) +
+    theme_minimal() +
+  xlab("Catégorie de diamètre") +  # Titre de l'axe des abscisses
+  ylab("Essences regroupées") +   
+    theme(axis.text.x = element_text(angle = 45, hjust = 1))
+  
+  
+
+
+print(p)
+
+@
+
+La figure \ref{fig:MortaliteVolumes_hist{{x}}} synthétise la mortalité par essence d'une part et par catégorie de diamètre d'autre part. La proportion est calculée pour une catégorie, ou une essence donnée. Par exemple, la proportion qui est affichée pour les perches représente le nombre de perche morte entre les deux cycles, par rapport au nombre de perche vivant au précédent.
+
+<<MortaliteVolumes_hist{{x}},fig.pos = "H", fig.height = 3, fig.cap = "Proportion du volumede bois morts depuis le cycle précédent, soit  selon leur essence, soit selon leur catégorie de diamètre.\\\\\\footnotesize{PER (Perches) = diam\u00E8tre compris entre 7, 5 cm et 17, 5 cm\\\\PB (Petits Bois) = diam\u00E8tre compris entre 17, 5 cm et 27, 5 cm\\\\BM (Bois Moyens) = diam\u00E8tre compris entre 27, 5 cm et 47, 5 cm\\\\GB (Gros Bois) = diam\u00E8tre compris entre 47, 5 cm et 67, 5 cm\\\\TGB (Tr\u00E8s Gros Bois) = diam\u00E8tre sup\u00E9rieur \u00E0 67, 5 cm.}">>=
+mortalite_ess <- mortalite_vol %>%
+  group_by(EssRegPar) %>%
+  summarise(
+    Mort = sum(Mort, na.rm = TRUE),
+    Vivant = sum(Vivant, na.rm = TRUE),
+    N = n()  # Taille de l'échantillon pour chaque groupe
+  ) %>%
+  mutate(
+    Freq = Mort / (Mort + Vivant) * 100,
+    SE = sqrt((Freq / 100) * (1 - Freq / 100) / N) * 100,  # Erreur standard en pourcentage
+    IC_inf = Freq - 1.96 * SE,  # Limite inférieure de l'IC
+    IC_sup = Freq + 1.96 * SE   # Limite supérieure de l'IC
+  )
+
+# Calcul de la mortalité par catégorie de diamètre avec IC
+mortalite_cat <- mortalite_vol %>%
+  group_by(Cat) %>%
+  summarise(
+    Mort = sum(Mort, na.rm = TRUE),
+    Vivant = sum(Vivant, na.rm = TRUE),
+    N = n()
+  ) %>%
+  mutate(
+    Freq = Mort / (Mort + Vivant) * 100,
+    SE = sqrt((Freq / 100) * (1 - Freq / 100) / N) * 100,
+    IC_inf = Freq - 1.96 * SE,
+    IC_sup = Freq + 1.96 * SE
+  )
+
+# Graphique par essence avec IC
+p_ess <- ggplot(mortalite_ess, aes(x = EssRegPar, y = Freq)) +
+  geom_bar(stat = "identity", fill = "gray", color = "black") +
+  geom_errorbar(aes(ymin = IC_inf, ymax = IC_sup), width = 0.2, color = "black") +  # Ajouter les IC
+  theme_minimal() +
+  geom_text(aes(label = round(Freq, 2)), vjust = -0.5, color = "black", size = 3.5) +
+  xlab("Essence regroupée") +
+  ylab("Proportion d'individus morts (%)") +
+  scale_y_continuous(limits = c(0, 100))
+
+# Graphique par catégorie de diamètre avec IC
+p_cat <- ggplot(mortalite_cat, aes(x = Cat, y = Freq)) +
+  geom_bar(stat = "identity", fill = "gray", color = "black") +
+  geom_errorbar(aes(ymin = IC_inf, ymax = IC_sup), width = 0.2, color = "black") +  # Ajouter les IC
+  theme_minimal() +
+  geom_text(aes(label = round(Freq, 2)), vjust = -0.5, color = "black", size = 3.5) +
+  xlab("Catégorie de diamètre") +
+  ylab("Proportion d'individus morts (%)") +
+  scale_y_continuous(limits = c(0, 100))
+# Afficher l'histogramme
+grid.arrange(
+  arrangeGrob(
+    p_ess + theme(legend.position = "none"), 
+    p_cat + theme(legend.position = "none"), 
+    nrow = 1, widths = c(0.5, 0.5)
+  ))
+
+
+@
+
+
+\subsubsection {Décomposition des bois morts debout} 
+ La figure \ref{fig:DecompositionBMP_vol{{x}}} montre l'évolution des volumes de bois mort debout. Le tableau \ref{tab_DecompoBMP_vol{{x}}}   donne le détail des valeurs de volume
+
+<<DecompositionBMP_vol{{x}},fig.pos = "H",fig.height = 4,fig.cap = "Evolutions des volumes de chaque type de bois mort debout. \\\\\\footnotesize{Type 1 : ARBRE. Il correspond aux arbres morts ayant encore des branches.Type 2 : CHANDELLE. Il comprend les bois morts debout de hauteur supérieure à 1,30 m, ainsi que les arbres ayant perdu la totalité ou la quasi-totalité de leurs branches. Type 3, 4 et 5 : SOUCHE. Il comprend les bois morts debout (souches) de hauteur inférieure à 1,30 m non déracinées. On distingue : le type 3 : souche d'origine inconnue,  le type4 : souches d’origine anthropique issues de la gestion forestière et le type 5 : les souches d’origine naturelle. NR : Bois mort debout non retrouvé au dernier cycle }">>=
+# Sélectionner les colonnes nécessaires et calculer les volumes selon les conditions
+df_filtered <- tab_flux_BMD %>%
+  select(Type, Vha, Vha2, DiffVha, Evolution) %>%
+  mutate(
+    Vol_BMP_NR = ifelse(Evolution == "Non retrouvé", Vha, 0),
+    Vol_retrouve = ifelse(Evolution != "Non retrouvé", Vha2, 0),
+    Vol_decompo = ifelse(Evolution != "Non retrouvé", DiffVha, 0)
+  ) %>%
+  select(Type, Vol_BMP_NR, Vol_retrouve, Vol_decompo)  # Garder uniquement les colonnes utiles
+
+# Agréger les données par Type
+df_agg <- df_filtered %>%
+  group_by(Type) %>%
+  summarise(
+    Vol_BMP_NR = sum(Vol_BMP_NR, na.rm = TRUE),  
+    Vol_retrouve = sum(Vol_retrouve, na.rm = TRUE),  
+    Vol_decompo = sum(Vol_decompo, na.rm = TRUE)  
+  ) %>%
+  ungroup()
+
+
+
+# Assurer que tous les Types (1 à 5) sont présents
+df_agg <- df_agg %>%
+  mutate(Type = as.numeric(Type)) %>%  
+  complete(Type = 1:5, fill = list(Vol_BMP_NR = 0, Vol_retrouve = 0, Vol_decompo = 0)) %>%
+  mutate(Type = as.factor(Type))  
+
+
+
+
+# Calculer la somme totale par Type et les proportions
+df_agg_prop <- df_agg%>%
+  mutate(
+    Total_Vol = Vol_BMP_NR + Vol_retrouve + Vol_decompo,  # Somme totale
+    Prop_BMP_NR = ifelse(Total_Vol > 0, Vol_BMP_NR / Total_Vol, 0),  # Proportion de Non retrouvés
+    Prop_retrouve = ifelse(Total_Vol > 0, Vol_retrouve / Total_Vol, 0),  # Proportion de Retrouvés
+    Prop_decompo = ifelse(Total_Vol > 0, Vol_decompo / Total_Vol, 0)  # Proportion de Décomposition
+  ) %>%
+  select(Type, Prop_BMP_NR, Prop_retrouve, Prop_decompo)  # Garder uniquement les proportions
+
+# Transformer le tableau en format long (pivot_longer)
+df_long <- df_agg_prop %>%
+  gather(key = "Catégorie", value = "Proportion", Prop_BMP_NR, Prop_retrouve, Prop_decompo)
+
+# Modifier les noms des catégories et réorganiser l'ordre d'affichage dans les barres
+df_long$Catégorie <- factor(df_long$Catégorie, 
+                            levels = c("Prop_BMP_NR", "Prop_decompo", "Prop_retrouve"),  # Ordre dans ggplot (de haut en bas)
+                            labels = c("Volume des individus non retrouvés", "Volume décomposé", "Volume toujours sur pied"))
+
+# Créer le graphique en barres empilées avec un dégradé de gris et inversion de la légende
+ggplot(df_long, aes(x = factor(Type), y = Proportion, fill = Catégorie)) +
+  geom_bar(stat = "identity") +
+  scale_y_continuous(labels = scales::percent_format()) +  # Convertir en pourcentage
+  scale_fill_manual(values = c("grey70", "grey50", "grey30")) +  # Dégradé de gris
+  labs(
+    x = "Type de bois mort sur pied au cycle 1",
+    y = "Proportion (%)",
+    fill = "Catégorie"
+  ) +
+  guides(fill = guide_legend(reverse = TRUE)) +  # Inverser l'ordre de la légende
+  theme_minimal() +
+  theme(legend.position = "bottom")
+
+
+
+
+
+@
+
+
+\FloatBarrier
+
+{}
