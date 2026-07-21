@@ -795,7 +795,17 @@ def _prepare_acct_d_dataset(ctx: CarnetContext, c_last: int) -> pd.DataFrame:
     out["Classe"] = pd.to_numeric(out["Classe"], errors="coerce")
     out["Diam"] = pd.to_numeric(out["Diam"], errors="coerce")
     out["AcctD"] = pd.to_numeric(out["AcctD"], errors="coerce")
-    return out.dropna(subset=["Diam", "AcctD", "Classe"])
+    out = out.dropna(subset=["Diam", "AcctD", "Classe"])
+    # dropna ne retire pas les ±Inf : ils rendraient les bornes d'axe invalides.
+    # Ils ne devraient plus exister (cf. _inter_sans_zero dans calculs_core) mais
+    # une donnée ancienne ou un pickle déjà calculé peut encore en contenir.
+    import numpy as np
+
+    return out[
+        np.isfinite(out["Diam"])
+        & np.isfinite(out["AcctD"])
+        & np.isfinite(out["Classe"])
+    ]
 
 
 def _acct_d_x_scale(df: pd.DataFrame) -> tuple[tuple[float, float], list[float]]:
@@ -817,9 +827,15 @@ def _build_fig_acct_d_population(
     except ImportError:
         return None
 
+    import numpy as np
+
     xlim, xbreaks = _acct_d_x_scale(df)
     ymin = float(df["AcctD"].min()) - 0.5
     ymax = float(df["AcctD"].max()) + 0.5
+    # Dernier filet : mieux vaut un carnet sans cette figure qu'un carnet qui
+    # échoue entièrement sur un ValueError de matplotlib.
+    if not (np.isfinite(ymin) and np.isfinite(ymax)):
+        return None
 
     fig, ax = plt.subplots(figsize=(7.5, 2.8))
     for pop in _ACCTD_POP_ORDER:

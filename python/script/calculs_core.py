@@ -32,6 +32,23 @@ from .metier_params import (
 CAT_BREAKS = DEFAULT_CAT_BREAKS
 
 
+def _inter_sans_zero(inter: pd.Series) -> pd.Series:
+    """Neutralise les intervalles inter-cycles nuls.
+
+    ``Inter`` est l'écart en années entre deux passages. Quand deux relevés
+    d'une même placette portent la même année, il vaut 0 et les accroissements
+    (``Acct_Diam``, ``AcctGper``, ``AcctVper``), qui divisent par lui, valent
+    ±Inf. Ces Inf se propagent ensuite dans AcctD/AcctV/AcctG, faussent les
+    tableaux agrégés et font échouer le tracé des figures du carnet
+    (« Axis limits cannot be NaN or Inf »).
+
+    Un intervalle nul est traité comme un intervalle inconnu : la division rend
+    NaN, valeur que ``_impute_acct_d`` remplace ensuite par la moyenne du
+    groupe, comme pour tout accroissement manquant.
+    """
+    return inter.replace(0, np.nan)
+
+
 def set_up_calcul_tables(
     df: pd.DataFrame,
     code_essence: pd.DataFrame,
@@ -371,6 +388,7 @@ def calculs_acct_bv(
     tlaps["Inter"] = tlaps.groupby(
         ["NumDisp", "NumPlac", "NumArbre", "IdArbre"], dropna=False
     )["Annee"].diff()
+    tlaps["Inter"] = _inter_sans_zero(tlaps["Inter"])
     id_geo = work[["NumDisp", "IdArbre", "Essence", "EssReg", "Azimut", "Dist"]].drop_duplicates()
     tlaps = tlaps.merge(id_geo, on=["NumDisp", "IdArbre"], how="left")
     tlaps = tlaps[
@@ -493,6 +511,7 @@ def calculs_acct_bmp(
     tlaps["Inter"] = tlaps.groupby(
         ["NumDisp", "NumPlac", "NumArbre", "IdArbre"], dropna=False
     )["Annee"].diff()
+    tlaps["Inter"] = _inter_sans_zero(tlaps["Inter"])
     id_geo = work[["NumDisp", "IdArbre", "Essence", "EssReg", "Azimut", "Dist"]].drop_duplicates()
     tlaps = tlaps.merge(id_geo, on=["NumDisp", "IdArbre"], how="left")
     tlaps = tlaps[
@@ -699,6 +718,7 @@ def calculs_acct_bms(
         .sort_values(["NumDisp", "NumPlac", "Id", "Cycle"])
     )
     tlaps["Inter"] = tlaps.groupby(["NumDisp", "NumPlac", "Id"], dropna=False)["Annee"].diff()
+    tlaps["Inter"] = _inter_sans_zero(tlaps["Inter"])
     id_ess = work[["NumDisp", "NumPlac", "Id", "Cycle", "Essence", "EssReg"]].drop_duplicates()
     tlaps = tlaps.merge(id_ess, on=["NumDisp", "NumPlac", "Id", "Cycle"], how="left")
     tlaps = tlaps[["NumDisp", "NumPlac", "Id", "Cycle", "Essence", "EssReg", "Inter"]]
